@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-11-29T05:44:21.305043+08:00",
+  "generated": "2026-11-29T10:40:39.381802+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1339,
+      "__list_len__": 1340,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-11-29T05:30:00+08:00"
+          "DateTime": "str=2026-11-29T10:30:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-11-29T05:30:00+08:00"
+      "DateTime": "2026-11-29T10:30:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-11-29T05:00:00+08:00"
+      "DateTime": "2026-11-29T10:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,11 +262,11 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "41.0",
-      "WindSpeed": "6.0",
-      "AirTemperature": "19.6",
+      "WindDirection": "44.0",
+      "WindSpeed": "5.4",
+      "AirTemperature": "21.4",
       "RelativeHumidity": "51",
-      "AirPressure": "1021.0",
+      "AirPressure": "1023.7",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -285,9 +285,9 @@
         },
         "DailyLow": {
           "TemperatureInfo": {
-            "AirTemperature": "19.4",
+            "AirTemperature": "18.1",
             "Occurred_at": {
-              "DateTime": "2026-11-29T00:20:00+08:00"
+              "DateTime": "2026-11-29T07:20:00+08:00"
             }
           }
         }
@@ -403,18 +403,6 @@
   ],
   "hourly_taichung_sample": [
     {
-      "t": "2026-11-29T06:00:00+08:00",
-      "pop": 0,
-      "temp": 16,
-      "wx": "晴"
-    },
-    {
-      "t": "2026-11-29T09:00:00+08:00",
-      "pop": 0,
-      "temp": 20,
-      "wx": "晴"
-    },
-    {
       "t": "2026-11-29T12:00:00+08:00",
       "pop": 0,
       "temp": 26,
@@ -424,6 +412,18 @@
       "t": "2026-11-29T15:00:00+08:00",
       "pop": 0,
       "temp": 26,
+      "wx": "晴"
+    },
+    {
+      "t": "2026-11-29T18:00:00+08:00",
+      "pop": 0,
+      "temp": 22,
+      "wx": "晴"
+    },
+    {
+      "t": "2026-11-29T21:00:00+08:00",
+      "pop": 0,
+      "temp": 20,
       "wx": "晴"
     }
   ]
