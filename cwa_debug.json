@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-11-30T08:42:54.160422+08:00",
+  "generated": "2026-11-30T17:47:11.999535+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1337,
+      "__list_len__": 1343,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-11-30T07:00:00+08:00"
+          "DateTime": "str=2026-11-30T17:40:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-11-30T07:00:00+08:00"
+      "DateTime": "2026-11-30T17:40:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-11-30T08:00:00+08:00"
+      "DateTime": "2026-11-30T17:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -258,15 +258,15 @@
       "TownCode": "10009190"
     },
     "WeatherElement": {
-      "Weather": "多雲",
+      "Weather": "晴",
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "72.0",
-      "WindSpeed": "2.5",
-      "AirTemperature": "20.2",
-      "RelativeHumidity": "75",
-      "AirPressure": "1022.9",
+      "WindDirection": "4.0",
+      "WindSpeed": "5.0",
+      "AirTemperature": "22.6",
+      "RelativeHumidity": "76",
+      "AirPressure": "1020.7",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -277,9 +277,9 @@
       "DailyExtreme": {
         "DailyHigh": {
           "TemperatureInfo": {
-            "AirTemperature": "20.2",
+            "AirTemperature": "23.2",
             "Occurred_at": {
-              "DateTime": "2026-11-30T08:00:00+08:00"
+              "DateTime": "2026-11-30T10:30:00+08:00"
             }
           }
         },
@@ -307,8 +307,8 @@
             "time": {
               "__list_len__": 3,
               "__item__": {
-                "startTime": "str=2026-11-30 06:00:00",
-                "endTime": "str=2026-11-30 18:00:00",
+                "startTime": "str=2026-11-30 18:00:00",
+                "endTime": "str=2026-12-01 06:00:00",
                 "parameter": {
                   "parameterName": "str=晴時多雲",
                   "parameterValue": "str=2"
