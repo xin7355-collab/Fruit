@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-07T12:32:15.709101+08:00",
+  "generated": "2026-12-08T00:13:41.473473+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1341,
+      "__list_len__": 1335,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-07T12:20:00+08:00"
+          "DateTime": "str=2026-12-08T00:00:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-07T12:20:00+08:00"
+      "DateTime": "2026-12-08T00:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-07T12:00:00+08:00"
+      "DateTime": "2026-12-08T00:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,11 +262,11 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "232.0",
-      "WindSpeed": "8.1",
-      "AirTemperature": "27.5",
-      "RelativeHumidity": "82",
-      "AirPressure": "1012.6",
+      "WindDirection": "145.0",
+      "WindSpeed": "1.9",
+      "AirTemperature": "25.7",
+      "RelativeHumidity": "96",
+      "AirPressure": "1013.5",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -307,11 +307,11 @@
             "time": {
               "__list_len__": 3,
               "__item__": {
-                "startTime": "str=2026-12-07 12:00:00",
-                "endTime": "str=2026-12-07 18:00:00",
+                "startTime": "str=2026-12-08 00:00:00",
+                "endTime": "str=2026-12-08 06:00:00",
                 "parameter": {
-                  "parameterName": "str=晴時多雲",
-                  "parameterValue": "str=2"
+                  "parameterName": "str=多雲",
+                  "parameterValue": "str=4"
                 }
               }
             }
