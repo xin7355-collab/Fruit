@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-07T05:29:40.243072+08:00",
+  "generated": "2026-12-07T10:53:30.864545+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1343,
+      "__list_len__": 1341,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-07T05:20:00+08:00"
+          "DateTime": "str=2026-12-07T10:40:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-07T05:20:00+08:00"
+      "DateTime": "2026-12-07T10:40:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-07T05:00:00+08:00"
+      "DateTime": "2026-12-07T10:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,11 +262,11 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "123.0",
-      "WindSpeed": "1.0",
-      "AirTemperature": "23.9",
-      "RelativeHumidity": "89",
-      "AirPressure": "1012.0",
+      "WindDirection": "198.0",
+      "WindSpeed": "3.3",
+      "AirTemperature": "28.0",
+      "RelativeHumidity": "79",
+      "AirPressure": "1014.1",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -277,17 +277,17 @@
       "DailyExtreme": {
         "DailyHigh": {
           "TemperatureInfo": {
-            "AirTemperature": "25.7",
+            "AirTemperature": "28.0",
             "Occurred_at": {
-              "DateTime": "2026-12-07T00:10:00+08:00"
+              "DateTime": "2026-12-07T10:00:00+08:00"
             }
           }
         },
         "DailyLow": {
           "TemperatureInfo": {
-            "AirTemperature": "23.8",
+            "AirTemperature": "23.5",
             "Occurred_at": {
-              "DateTime": "2026-12-07T04:10:00+08:00"
+              "DateTime": "2026-12-07T05:50:00+08:00"
             }
           }
         }
@@ -403,18 +403,6 @@
   ],
   "hourly_taichung_sample": [
     {
-      "t": "2026-12-07T06:00:00+08:00",
-      "pop": 10,
-      "temp": 23,
-      "wx": "晴"
-    },
-    {
-      "t": "2026-12-07T09:00:00+08:00",
-      "pop": 10,
-      "temp": 25,
-      "wx": "多雲"
-    },
-    {
       "t": "2026-12-07T12:00:00+08:00",
       "pop": 10,
       "temp": 31,
@@ -424,6 +412,18 @@
       "t": "2026-12-07T15:00:00+08:00",
       "pop": 10,
       "temp": 31,
+      "wx": "多雲"
+    },
+    {
+      "t": "2026-12-07T18:00:00+08:00",
+      "pop": 10,
+      "temp": 27,
+      "wx": "多雲"
+    },
+    {
+      "t": "2026-12-07T21:00:00+08:00",
+      "pop": 10,
+      "temp": 25,
       "wx": "多雲"
     }
   ]
