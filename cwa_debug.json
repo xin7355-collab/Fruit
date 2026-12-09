@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-09T10:53:40.273025+08:00",
+  "generated": "2026-12-10T00:24:57.912005+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1341,
+      "__list_len__": 1343,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-09T10:40:00+08:00"
+          "DateTime": "str=2026-12-10T00:10:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-09T10:40:00+08:00"
+      "DateTime": "2026-12-10T00:10:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-09T10:00:00+08:00"
+      "DateTime": "2026-12-10T00:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,11 +262,11 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "4.0",
-      "WindSpeed": "5.9",
-      "AirTemperature": "26.5",
-      "RelativeHumidity": "86",
-      "AirPressure": "1013.3",
+      "WindDirection": "53.0",
+      "WindSpeed": "3.5",
+      "AirTemperature": "23.7",
+      "RelativeHumidity": "87",
+      "AirPressure": "1013.6",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -285,9 +285,9 @@
         },
         "DailyLow": {
           "TemperatureInfo": {
-            "AirTemperature": "23.8",
+            "AirTemperature": "23.6",
             "Occurred_at": {
-              "DateTime": "2026-12-09T06:30:00+08:00"
+              "DateTime": "2026-12-09T22:00:00+08:00"
             }
           }
         }
@@ -307,8 +307,8 @@
             "time": {
               "__list_len__": 3,
               "__item__": {
-                "startTime": "str=2026-12-09 06:00:00",
-                "endTime": "str=2026-12-09 18:00:00",
+                "startTime": "str=2026-12-10 00:00:00",
+                "endTime": "str=2026-12-10 06:00:00",
                 "parameter": {
                   "parameterName": "str=多雲",
                   "parameterValue": "str=4"
