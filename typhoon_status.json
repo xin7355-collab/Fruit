@@ -1,29 +1,68 @@
 {
-  "updated": "2026-12-13 17:58",
-  "source": "CWA opendata",
+  "updated": "2026-12-14 09:46",
+  "source": "CWA opendata (W-C0034-005 路徑潛勢)",
   "active": false,
   "tracking": false,
-  "departing": false,
-  "name": null,
-  "warning": null,
+  "departing": true,
+  "name": "查帕卡",
+  "warning": "颱風遠離中",
   "land_warning": false,
-  "invade_prob": null,
+  "invade_prob": 0.0,
   "eta_iso": null,
-  "eta_text": null,
-  "min_dist_km": null,
-  "rain_24h_mm": null,
-  "rain_1h_mm": null,
+  "eta_text": "追蹤中",
+  "min_dist_km": 3359,
+  "rain_24h_mm": 15.0,
+  "rain_1h_mm": 0.0,
   "rain": {
-    "h1": null,
-    "h3": null,
-    "h6": null,
-    "h12": null,
-    "h24": null,
-    "d2": null,
-    "d3": null
+    "h1": 0.0,
+    "h3": 0.5,
+    "h6": 2.0,
+    "h12": 15.0,
+    "h24": 15.0,
+    "d2": 15.0,
+    "d3": 15.0
   },
   "forecast_gust_ms": null,
-  "track": null,
-  "past": null,
-  "now": null
+  "track": [
+    {
+      "t": "2026-11-11T20:00:00+08:00",
+      "lat": 30.2,
+      "lng": 153.7,
+      "r15": 150,
+      "r25": 0,
+      "r70": 40,
+      "wind": 25.0,
+      "gust": 33.0
+    },
+    {
+      "t": "2026-11-12T02:00:00+08:00",
+      "lat": 31.6,
+      "lng": 157.7,
+      "r15": 0,
+      "r25": 0,
+      "r70": 70,
+      "wind": null,
+      "gust": null
+    }
+  ],
+  "past": [
+    {
+      "t": "2026-11-11T14:00:00+08:00",
+      "lat": 28.9,
+      "lng": 149.9,
+      "wind": 30.0
+    }
+  ],
+  "now": {
+    "t": "2026-11-11T14:00:00+08:00",
+    "lat": 28.9,
+    "lng": 149.9,
+    "wind": 30.0,
+    "gust": 38.0,
+    "pres": 975.0,
+    "r15": 150,
+    "r25": 50,
+    "dir": "ENE",
+    "spd": 54.0
+  }
 }
