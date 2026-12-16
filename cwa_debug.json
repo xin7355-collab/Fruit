@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-16T14:46:10.292149+08:00",
+  "generated": "2026-12-17T01:53:38.709445+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1330,
+      "__list_len__": 1297,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-16T14:40:00+08:00"
+          "DateTime": "str=2026-12-17T01:40:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -166,7 +166,7 @@
             "Precipitation": "str=0.0"
           },
           "Past3days": {
-            "Precipitation": "str=0.5"
+            "Precipitation": "str=0.0"
           }
         }
       }
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-16T14:40:00+08:00"
+      "DateTime": "2026-12-17T01:40:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -226,7 +226,7 @@
         "Precipitation": "0.0"
       },
       "Past3days": {
-        "Precipitation": "5.0"
+        "Precipitation": "0.0"
       }
     }
   },
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-16T14:00:00+08:00"
+      "DateTime": "2026-12-17T01:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -258,15 +258,15 @@
       "TownCode": "10009190"
     },
     "WeatherElement": {
-      "Weather": "多雲",
+      "Weather": "陰",
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "11.0",
-      "WindSpeed": "7.8",
-      "AirTemperature": "22.9",
-      "RelativeHumidity": "77",
-      "AirPressure": "1016.7",
+      "WindDirection": "30.0",
+      "WindSpeed": "5.5",
+      "AirTemperature": "21.4",
+      "RelativeHumidity": "87",
+      "AirPressure": "1017.8",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -277,17 +277,17 @@
       "DailyExtreme": {
         "DailyHigh": {
           "TemperatureInfo": {
-            "AirTemperature": "23.0",
+            "AirTemperature": "21.4",
             "Occurred_at": {
-              "DateTime": "2026-12-16T13:30:00+08:00"
+              "DateTime": "2026-12-17T01:00:00+08:00"
             }
           }
         },
         "DailyLow": {
           "TemperatureInfo": {
-            "AirTemperature": "17.3",
+            "AirTemperature": "21.0",
             "Occurred_at": {
-              "DateTime": "2026-12-16T07:00:00+08:00"
+              "DateTime": "2026-12-17T00:30:00+08:00"
             }
           }
         }
@@ -307,11 +307,11 @@
             "time": {
               "__list_len__": 3,
               "__item__": {
-                "startTime": "str=2026-12-16 12:00:00",
-                "endTime": "str=2026-12-16 18:00:00",
+                "startTime": "str=2026-12-17 00:00:00",
+                "endTime": "str=2026-12-17 06:00:00",
                 "parameter": {
-                  "parameterName": "str=晴時多雲",
-                  "parameterValue": "str=2"
+                  "parameterName": "str=陰時多雲",
+                  "parameterValue": "str=6"
                 }
               }
             }
