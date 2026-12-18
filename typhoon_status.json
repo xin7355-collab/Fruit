@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18 22:57",
+  "updated": "2026-12-19 03:40",
   "source": "CWA opendata (W-C0034-005 路徑潛勢)",
   "active": false,
   "tracking": false,
@@ -17,9 +17,9 @@
     "h1": 0.0,
     "h3": 0.0,
     "h6": 0.0,
-    "h12": 0.5,
+    "h12": 0.0,
     "h24": 0.5,
-    "d2": 26.5,
+    "d2": 0.5,
     "d3": 26.5
   },
   "forecast_gust_ms": null,

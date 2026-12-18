@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-18T22:57:07.666631+08:00",
+  "generated": "2026-12-19T03:40:42.265643+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1330,
+      "__list_len__": 1331,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-18T22:50:00+08:00"
+          "DateTime": "str=2026-12-19T03:30:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-18T22:50:00+08:00"
+      "DateTime": "2026-12-19T03:30:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -223,7 +223,7 @@
         "Precipitation": "0.0"
       },
       "Past2days": {
-        "Precipitation": "26.5"
+        "Precipitation": "0.0"
       },
       "Past3days": {
         "Precipitation": "26.5"
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-18T22:00:00+08:00"
+      "DateTime": "2026-12-19T03:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,32 +262,32 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "42.0",
-      "WindSpeed": "6.0",
-      "AirTemperature": "20.7",
-      "RelativeHumidity": "92",
-      "AirPressure": "1018.9",
+      "WindDirection": "37.0",
+      "WindSpeed": "6.9",
+      "AirTemperature": "21.1",
+      "RelativeHumidity": "86",
+      "AirPressure": "1017.1",
       "GustInfo": {
-        "PeakGustSpeed": "12.8",
+        "PeakGustSpeed": "-99",
         "Occurred_at": {
-          "WindDirection": "35.0",
-          "DateTime": "2026-12-18T21:01:00+08:00"
+          "WindDirection": "-99",
+          "DateTime": "-99"
         }
       },
       "DailyExtreme": {
         "DailyHigh": {
           "TemperatureInfo": {
-            "AirTemperature": "23.9",
+            "AirTemperature": "21.1",
             "Occurred_at": {
-              "DateTime": "2026-12-18T12:30:00+08:00"
+              "DateTime": "2026-12-19T03:00:00+08:00"
             }
           }
         },
         "DailyLow": {
           "TemperatureInfo": {
-            "AirTemperature": "19.5",
+            "AirTemperature": "20.4",
             "Occurred_at": {
-              "DateTime": "2026-12-18T06:40:00+08:00"
+              "DateTime": "2026-12-19T02:00:00+08:00"
             }
           }
         }
