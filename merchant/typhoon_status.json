@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20 22:53",
+  "updated": "2026-12-21 06:51",
   "source": "CWA opendata (W-C0034-005 路徑潛勢)",
   "active": false,
   "tracking": true,
@@ -10,15 +10,15 @@
   "eta_iso": null,
   "eta_text": "追蹤中",
   "min_dist_km": 3359,
-  "rain_24h_mm": 17.0,
+  "rain_24h_mm": 16.5,
   "rain_1h_mm": 0.0,
   "rain": {
     "h1": 0.0,
-    "h3": 1.0,
-    "h6": 1.0,
-    "h12": 2.0,
-    "h24": 17.0,
-    "d2": 39.0,
+    "h3": 0.5,
+    "h6": 0.5,
+    "h12": 1.0,
+    "h24": 16.5,
+    "d2": 17.0,
     "d3": 39.0
   },
   "forecast_gust_ms": null,
