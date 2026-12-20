@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-20T07:32:35.682023+08:00",
+  "generated": "2026-12-20T10:23:17.555019+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1321,
+      "__list_len__": 1319,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-20T07:20:00+08:00"
+          "DateTime": "str=2026-12-20T10:10:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -142,31 +142,31 @@
         },
         "RainfallElement": {
           "Now": {
-            "Precipitation": "str=1.5"
+            "Precipitation": "str=9.5"
           },
           "Past10Min": {
-            "Precipitation": "str=0.5"
+            "Precipitation": "str=0.0"
           },
           "Past1hr": {
-            "Precipitation": "str=0.5"
+            "Precipitation": "str=7.0"
           },
           "Past3hr": {
-            "Precipitation": "str=0.5"
+            "Precipitation": "str=8.5"
           },
           "Past6Hr": {
-            "Precipitation": "str=1.0"
+            "Precipitation": "str=8.5"
           },
           "Past12hr": {
-            "Precipitation": "str=2.0"
+            "Precipitation": "str=10.0"
           },
           "Past24hr": {
-            "Precipitation": "str=18.5"
+            "Precipitation": "str=26.5"
           },
           "Past2days": {
-            "Precipitation": "str=18.5"
+            "Precipitation": "str=26.5"
           },
           "Past3days": {
-            "Precipitation": "str=18.5"
+            "Precipitation": "str=26.5"
           }
         }
       }
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-20T07:20:00+08:00"
+      "DateTime": "2026-12-20T10:10:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -217,7 +217,7 @@
         "Precipitation": "0.0"
       },
       "Past12hr": {
-        "Precipitation": "1.0"
+        "Precipitation": "0.5"
       },
       "Past24hr": {
         "Precipitation": "2.0"
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-20T07:00:00+08:00"
+      "DateTime": "2026-12-20T10:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,16 +262,16 @@
       "Now": {
         "Precipitation": "0.5"
       },
-      "WindDirection": "36.0",
-      "WindSpeed": "12.7",
-      "AirTemperature": "16.8",
-      "RelativeHumidity": "79",
-      "AirPressure": "1019.4",
+      "WindDirection": "43.0",
+      "WindSpeed": "13.5",
+      "AirTemperature": "17.0",
+      "RelativeHumidity": "78",
+      "AirPressure": "1021.5",
       "GustInfo": {
-        "PeakGustSpeed": "18.9",
+        "PeakGustSpeed": "24.0",
         "Occurred_at": {
-          "WindDirection": "32.0",
-          "DateTime": "2026-12-20T07:00:00+08:00"
+          "WindDirection": "37.0",
+          "DateTime": "2026-12-20T09:57:00+08:00"
         }
       },
       "DailyExtreme": {
@@ -403,12 +403,6 @@
   ],
   "hourly_taichung_sample": [
     {
-      "t": "2026-12-20T09:00:00+08:00",
-      "pop": 30,
-      "temp": 16,
-      "wx": "短暫雨"
-    },
-    {
       "t": "2026-12-20T12:00:00+08:00",
       "pop": 20,
       "temp": 17,
@@ -424,6 +418,12 @@
       "t": "2026-12-20T18:00:00+08:00",
       "pop": 0,
       "temp": 14,
+      "wx": "晴"
+    },
+    {
+      "t": "2026-12-20T21:00:00+08:00",
+      "pop": 0,
+      "temp": 13,
       "wx": "晴"
     }
   ]
