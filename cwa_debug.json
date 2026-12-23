@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-23T15:46:50.841028+08:00",
+  "generated": "2026-12-23T23:42:16.132543+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1325,
+      "__list_len__": 1337,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-23T15:40:00+08:00"
+          "DateTime": "str=2026-12-23T23:30:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-23T15:40:00+08:00"
+      "DateTime": "2026-12-23T23:30:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-23T15:00:00+08:00"
+      "DateTime": "2026-12-23T23:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,11 +262,11 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "19.0",
-      "WindSpeed": "6.9",
-      "AirTemperature": "21.3",
+      "WindDirection": "13.0",
+      "WindSpeed": "4.6",
+      "AirTemperature": "22.1",
       "RelativeHumidity": "90",
-      "AirPressure": "1017.5",
+      "AirPressure": "1018.0",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -307,11 +307,11 @@
             "time": {
               "__list_len__": 3,
               "__item__": {
-                "startTime": "str=2026-12-23 12:00:00",
-                "endTime": "str=2026-12-23 18:00:00",
+                "startTime": "str=2026-12-24 00:00:00",
+                "endTime": "str=2026-12-24 06:00:00",
                 "parameter": {
-                  "parameterName": "str=晴時多雲",
-                  "parameterValue": "str=2"
+                  "parameterName": "str=多雲時陰短暫雨",
+                  "parameterValue": "str=9"
                 }
               }
             }
