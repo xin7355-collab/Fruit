@@ -3,19 +3,8 @@ on: {push: {branches: ['probe/**']}}
 permissions: {contents: read}
 jobs:
   p:
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, macos-latest]}}
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - shell: bash
-        run: |
-          t(){ printf '%s ' "$1"; curl -sS -L -m 40 --connect-timeout 12 -o out.txt -w '%{http_code} ip=%{remote_ip} conn=%{time_connect} total=%{time_total} bytes=%{size_download}\n' "$1" 2>&1 || true; { head -c 160 out.txt 2>/dev/null || true; } | tr '\n' ' '; echo; rm -f out.txt; }
-          Q='StartDate=115.12.22&EndDate=115.12.22&MarketName=%E5%8F%B0%E4%B8%AD%E5%B8%82&$top=3'
-          for i in 1 2; do t "https://data.moa.gov.tw/Service/OpenData/FromM/FarmTransData.aspx?$Q"; done
-          t "http://data.moa.gov.tw/Service/OpenData/FromM/FarmTransData.aspx?$Q"
-          t "https://data.moa.gov.tw/api/v1/AgriProductsTransType/?Start_time=115.12.22&End_time=115.12.22&MarketName=%E5%8F%B0%E4%B8%AD%E5%B8%82"
-          t "https://data.coa.gov.tw/Service/OpenData/FromM/FarmTransData.aspx?$Q"
-          t "https://amis.afa.gov.tw/main/Main.aspx"
-          t "https://www.moa.gov.tw/"
-          t "https://data.gov.tw/"
-          t "https://opendata.cwa.gov.tw/"
+      - uses: actions/checkout@v4
+      - run: python3 tools/gp.py
