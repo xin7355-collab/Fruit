@@ -67,6 +67,19 @@
   GitHub Actions Secret），前端永遠不觸碰。
 - **動態 `ghBase`**：`resolveGhBase()` 在 `*.github.io` 下解析出 repo 根，前端由此讀 JSON。
 
+## 畫面（2026-12-24 改版，v1.8.3 起；下面較舊的段落若衝突，以這段為準）
+
+- **我的貨**（`renderBoard`，`MKTMODE="list"`）：一列一樣，大字用 `bigName`（俗名優先，`KEEP_NAME` 例外），右邊是主要品種的價與「比上週多／少」。
+  最上面 `dayLineHTML` 寫哪一天的價，`OLD_WARN_DAYS`(3) 天沒新價變黃底；`LIVE=false` 時出「示範數字」橫幅。
+- **全部**（`#view-pick`，`renderPick`／`toggleWatch`）：大圖格依到貨量排，點一下加入、再點拿掉；存 `S.setWatch`，
+  以原始清單增減（不可用 `watchCrops()` 回存，會刪掉這個市場目前沒資料的）。設定裡已沒有勾選表。
+- **價格頁**（`renderPrice`，`"detail"`）：品種大按鈕（`varList`，最多兩列＋「還有 N 種」）、批發價、`calcPrices` 算出的四個價。
+  iPhone 要一個畫面看完（e2e 檢查底部 ≤664px）。費用 `CALC_DEF`／`CALC_LIM`／`jb_calc`。
+- **看走勢**（`renderTrend`，`"trend"`）：K 線、12 個月、比其他市場、檢查開價、目標價、零售、更多數字、每天的價格、怎麼挑。品種歷史大檔這裡才下載。
+- **比各市場**（`#view-compare`，`openCompare`）：從「看走勢」或設定進去，不在底部選單。
+- `syncHead()` 設 `<html data-page>`，頁首按鈕與底部選單由 CSS 依它顯示；`goHome()` 清掉上一頁紀錄並換回 `S.market`。
+- 顏色變數名沿用舊的但意思不同：`--paper`＝字、`--leaf`＝強調底色（配白字）、`--panel`＝白卡。
+
 ## 預設值（商人版）
 
 `index.html` 的 `S`（localStorage 設定）預設：
@@ -80,7 +93,7 @@
 ## 檔案結構
 
 ```
-index.html                    單頁兩分頁：行情看板／跨市場比價(compare)。字體 s/m/l/xl、公斤/台斤(1台斤=0.6kg)。
+index.html                    （這段描述改版前的畫面，現況見上方「畫面」）單頁：行情看板／跨市場比價(compare)。字體 s/m/l/xl、公斤/台斤(1台斤=0.6kg)。
                               行情看板為「大卡列表→點進去詳細頁」：詳細頁含 K線走勢(日/週/月·2年·查價線
                               ＋Y軸最高/最低刻度隨單位換算)＋「農產品交易行情」逐日明細卡(均價/上/中/下價/
                               漲跌/成交量/農曆)。看板頂有搜尋框(跨市場全部品項)＋市場標示；預設看板優先列

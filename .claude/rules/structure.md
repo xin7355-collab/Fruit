@@ -36,6 +36,9 @@ paths:
   精準進貨目標價 `targets`／`setTarget`／`tgtStatus`／`targetRows`／`targetHTML`／`bindTarget`（`jb_target_市場`，只限我的品項，
   顯示在 `digestHTML`）。`price_core.season_sample`／`season_baseline(min_years)`（`SEASON_MIN_YEARS` 維持 1：要 2 年回測變差）。
   `backtest.py` S1（`eval_s1`、`_run_stock`／`_run_daily`／`_hindsight`）、S2（`s2_thresholds`／`s2_check`）。
+- 2026-12-24：`scripts/price_alarm.py`（行情停更 3 天亮紅燈，`tests/test_price_alarm.py`）、兩支 `fetch_prices.check_api`；
+  精準進貨改版（我的貨／全部／價格頁／看走勢，見 `merchant/CLAUDE.md`「畫面」）→ 上面精準進貨的 `digestHTML`、`qrChip`、排序、`PICK`、
+  `renderCropPick`、`tgtRows` 都已刪除（務農的還在）。e2e 可用 `E2E_APP=farmer|merchant` 只跑一支。
 
 ## 這是什麼
 

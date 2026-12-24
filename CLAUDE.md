@@ -67,7 +67,7 @@
 ## 7. 本專案資訊
 - **用途**：台灣蔬果批發行情 App 兩支，純前端 PWA、免帳號、可離線。
   - 精準務農（根目錄，farmer）：行情看板、採收預判、田園巡查（颱風搶收）、全國天氣。
-  - 精準進貨（`merchant/`）：行情看板、跨市場比價、天氣。
+  - 精準進貨（`merchant/`）：我的貨、全部（挑貨）、價格自動計算、跨市場比價、天氣。
 - **部署在哪**：GitHub Pages（Deploy from a branch：main / root）→ https://xin7355-collab.github.io/Fruit/ 與 /Fruit/merchant/。
   資料由 GitHub Actions 排程抓進 main（`update-prices.yml` 行情、`update-data.yml` 天氣，merchant-* 同理）。
 - **需要的 Secrets**：`CWA_API_KEY`（天氣颱風）；選配 `LINE_CHANNEL_ACCESS_TOKEN`、`LINE_TO`、`NOTIFY_WEBHOOK_URL`。
@@ -108,10 +108,16 @@
     - **看板不下貴賤判斷（使用者 2026-10-31 要求）**：卡片、今日提示、排序都不顯示「偏貴／偏便宜」、不說「適合出貨／多進」，
       只留價格、較上週漲跌、成交量；詳細頁「比近 90 天中位數 ±X%」只寫數字。多品種卡（精準進貨）不用「綜合」均價，
       改顯示主要品種（`mainVar`；後端摘要 `m`＝近 90 天成交量最大，跟作物同名的品種也算，例：香蕉）。
-    - **精準進貨水果排在蔬菜前**（`CAT_ORDER`，看板／比價／設定都是；預設也選水果）；比價有打字搜尋 `#cmpSearch`（認俗名）；
+    - **精準進貨水果排在蔬菜前**（`CAT_ORDER`，我的貨／全部／比價都是；預設也選水果）；比價有打字搜尋 `#cmpSearch`（認俗名）；
       天氣地區在天氣頁標題旁（📍 現在位置＝定位換成最近縣市、座標不存；✏️ 修改），設定裡已沒有天氣地區。務農未改。
-      上一頁（只有精準進貨）：左上角 `#navBack`＋`NAV` 紀錄（換分頁／進 K 線／颱風子分頁前 `navPush()` 存分頁、展開品種 `PICK`、捲動位置），
-      `goBack()` 先關彈窗再 `navRestore`（詳細頁不再有自己的「‹ 返回」）；詳細頁品種是下拉 `#dtlVar`（`switchDetailVar`）；整頁回彈縮放不攔截 `.leaflet-container`（Leaflet 量手指距離會除以頁面縮放，整頁一放大地圖就放不大）。
+    - **精準進貨 2026-12-24 改版（v1.8.3，使用者要求：給年紀大的商人用、不要複雜）**：底部三顆「我的貨／全部／天氣」，
+      淺色大字（不要改回深色）。細節在 `merchant/CLAUDE.md`「畫面」。不要改回去的：
+      手續費／運費／加成是**估計值**（`CALC_DEF`，使用者改的存 `jb_calc`），畫面要說可以改；**不用 `origin.json` 產地價當農民價**（常比批發高）；
+      從比價看別的市場**不改** `S.market`；行情停更 3 天首頁變黃底提醒、讀不到資料寫「示範數字」。
+      上一頁：左上角 `#navBack`＋`NAV`（`navPush`／`navRestore`，含市場與捲動位置），`goBack()` 先關彈窗；走勢頁品種是下拉 `#dtlVar`；
+      整頁回彈縮放不攔截 `.leaflet-container`（否則地圖放不大）；固定在底部的元素要放 `.wrap` 外（縮放的 transform 會讓 fixed 失效）。
+    - **行情停更要亮紅燈（2026-12 農業部主機連不上 4 天、工作流卻全綠）**：`check_api` 開跑先探一次，連不上約 2 分鐘就放棄；
+      最後一步 `scripts/price_alarm.py` 停更滿 3 天才失敗（一天只紅一次，避免洗信箱）。
     - 名稱旁俗名：`core.js` 的 `COMMON`（批發名→常用俗名），搜尋也比對它；只放比批發名常用的。
     - **颱風地圖**：`tymap.js`（兩份一致）＋`vendor/leaflet/`（Leaflet 1.9.4，打開颱風詳情才載入）＋OpenStreetMap 底圖；
       後端 `typhoon_status.json` 多了 `past`（近 5 天已發生路徑）、`now`（氣象署觀測位置）、`track[].r70`。

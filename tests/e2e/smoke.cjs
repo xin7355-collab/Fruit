@@ -4,12 +4,14 @@
  *
  * 檢查：
  *  - 沒有 JS 例外、沒有 console error
- *  - 讀到真實行情（頁首顯示「實際資料」），歷史檔＋當月檔都 200
- *  - 行情看板有卡片；點第一張卡 → K 線詳細頁打開
+ *  - 讀到真實行情（不是示範資料），歷史檔＋當月檔都 200
+ *  - 精準務農：行情看板有卡片；點第一張卡 → K 線詳細頁打開
+ *  - 精準進貨：我的貨 → 價格頁（自動計算）→ 看走勢 → 比各市場，‹ 一步步回原位置
  *  - 每個分頁都切得過去、版面沒有橫向捲動（手機上最常見的破版）
  *  - 精準進貨只寫 jb_ 開頭的 localStorage、精準務農只寫 vs_ 開頭（兩支同網域不可互蓋設定）
  * 截圖存 test-results/（CI 失敗時會上傳）。
  *
+ * 只跑一支：E2E_APP=farmer 或 merchant（本機可兩支同時跑，省一半時間）
  * 執行：node tests/e2e/smoke.cjs        （需要 playwright 與 Chromium；CI 會自動安裝）
  */
 const http = require("http");
@@ -51,7 +53,7 @@ async function openApp(ctx, url, name) {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   page.on("response", (r) => { if (r.url().endsWith(".json")) json.push([r.status(), new URL(r.url()).pathname]); });
   await page.goto(url, { waitUntil: "networkidle" });
-  await page.waitForSelector("#mode", { timeout: 15000 });
+  await page.waitForSelector(name === "merchant" ? "#board .dayline" : "#mode", { timeout: 15000 });
   await page.waitForTimeout(800);
   // 首次開啟會跳「更新內容」彈窗，先關掉
   if (await page.locator("#clModal.on").count()) await page.click("#closeCl");
@@ -99,7 +101,7 @@ async function checkNewFeatures(page, name, json, base) {
   check(!opts.includes("cheap") && !opts.includes("dear"), `${name} 排序沒有「最便宜／最貴（對比近 90 日）」（${opts.join(",")}）`);
   await page.selectOption("#bSort", "up");
   await page.waitForTimeout(400);
-  const key = name === "merchant" ? "jb_sort" : "vs_sort";   // 兩支同網域：各用自己的前綴
+  const key = "vs_sort";
   check((await page.evaluate((k) => localStorage.getItem(k), key)) === "up", `${name} 排序選擇有記住（${key}）`);
   await page.evaluate((k) => localStorage.setItem(k, "cheap"), key);   // 舊版存的值：要當成預設，不能壞掉
   await page.evaluate(() => renderBoard());
@@ -123,18 +125,11 @@ async function checkNewFeatures(page, name, json, base) {
   check(/元\/公斤/.test(res) && /(划算|合理|偏貴|太貴|很好|偏低|壓價)/.test(res), `${name} 開價檢查有結論（${res.slice(0, 24)}…）`);
   check((await page.textContent("#qcap")).includes("去年同期"), `${name} 走勢圖有去年同期虛線`);
   check(await noHScroll(page), `${name} 新功能沒有造成橫向捲動`);
-  if (name === "merchant") {
-    // 零售參考：塞一筆零售倍數，詳細頁要出現零售價與推算區間
-    await page.evaluate(() => { const c = wholesaleOf(DETAIL) || DETAIL;
-      RETAIL = { items: { [c]: [{ item: c, latest: ["2025-12", 60], mult: 3, lo: 2.5, hi: 3.5, n: 12 }] } }; renderDetail(DETAIL, CURVAR); });
-    const rt = (await page.textContent("#mktDetail .retail").catch(() => "")) || "";
-    check(rt.includes("零售參考") && rt.includes("倍") && rt.includes("較舊"), `merchant 詳細頁顯示零售參考（含資料月份較舊提示）`);
-  }
   // 每日摘要：有就要能按 ✕ 收起（同一個資料日不再出現）
   await page.goto(page.url(), { waitUntil: "networkidle" });
   if (await page.locator("#clModal.on").count()) await page.click("#closeCl");
   const dgN = await page.locator(".digest").count();
-  check(dgN === 1, `${name} 看板頂端有每日摘要（${name === "merchant" ? "今天進貨參考" : "今日提示"}）`);
+  check(dgN === 1, `${name} 看板頂端有每日摘要（今日提示）`);
   if (dgN) {
     const dgTxt = await page.textContent(".digest");
     check(/較上週|成交量|西螺/.test(dgTxt), `${name} 摘要列出較上週漲跌／成交量（${dgTxt.slice(0, 26)}…）`);
@@ -142,44 +137,14 @@ async function checkNewFeatures(page, name, json, base) {
     await page.click(".dg-x");
     await page.waitForTimeout(300);
     check(await page.locator(".digest").count() === 0, `${name} 按 ✕ 後摘要收起`);
-    await page.evaluate((k) => localStorage.removeItem(k), name === "merchant" ? "jb_digest" : "vs_digest");
-  }
-  if (name === "merchant") {
-    await page.click('.tab[data-t="compare"]');
-    await page.waitForTimeout(400);
-    const sm = await page.evaluate(() => [...document.querySelectorAll(".cmprow small")].map((s) => s.textContent).join("|"));
-    check(sm.includes("比各市場平均") && (sm.includes("你的市場") || sm.includes("比")), `merchant 比價列有「比你的市場」「比各市場平均」`);
-    await page.fill("#cmpFreight", "5");
-    await page.waitForTimeout(500);
-    const sm2 = await page.evaluate(() => [...document.querySelectorAll(".cmprow small")].map((s) => s.textContent).join("|"));
-    check(sm2.includes("含運") && (await page.evaluate(() => localStorage.getItem("jb_freight"))) === "5", "merchant 填運費後顯示含運價、並記住設定");
-    check(await noHScroll(page), "merchant 比價頁加資訊後沒有橫向捲動");
-    await page.screenshot({ path: path.join(OUT, "merchant-compare-new.png") });
-    await page.fill("#cmpFreight", "");
-    // 回測發現「全部綜合」會把不同品種混著比 → 預設比主要品種；選全部綜合要有提醒；價差 2 倍以上要標示
-    const pick = await page.evaluate(() => { const sel = document.getElementById("cmpCrop");
-      const c = [...sel.options].map((o) => o.value).find((v) => cmpVarieties(v).length > 1); if (!c) return null;
-      sel.value = c; sel.dispatchEvent(new Event("change")); return { c, v: document.getElementById("cmpVar").value }; });
-    if (pick) {
-      check(pick.v !== "", `merchant 比價預設比主要品種（${pick.c}·${pick.v}），不是全部綜合`);
-      await page.selectOption("#cmpVar", "");
-      await page.waitForTimeout(300);
-      check(await page.locator(".cmpmix").count() === 1, "merchant 選「全部綜合」時提醒各市場品種不同");
-    }
-    const odd = await page.evaluate(() => { const w = cropMap()[document.getElementById("cmpCrop").value];
-      const mks = marketNames().filter((m) => INDEX.latest[m] && INDEX.latest[m][w]); if (mks.length < 3) return false;
-      INDEX.latest[mks[0]][w] = { ...INDEX.latest[mks[0]][w], avg: INDEX.latest[mks[0]][w].avg * 10 }; renderCompare(); return true; });
-    if (odd) check(await page.locator(".cmpodd").count() >= 1, "merchant 價差 2 倍以上的市場標「可能等級／包裝不同」");
-    check(await page.locator("details.cmpbt").count() === 1, "merchant 比價頁附回測說明（跨市場進貨真的比較省嗎）");
-    check(await noHScroll(page), "merchant 比價頁加警示後沒有橫向捲動");
-    await page.click('.tab[data-t="market"]');
+    await page.evaluate((k) => localStorage.removeItem(k), "vs_digest");
   }
   // 今日休市橫幅：把今天塞進這個市場的休市日，看板頂端要出現提示
   await page.goto(page.url(), { waitUntil: "networkidle" });
   if (await page.locator("#clModal.on").count()) await page.click("#closeCl");
   await page.evaluate(() => { const e = INDEX.markets.find((m) => m.name === MARKET); e.closed = [...(e.closed || []), todayISO()]; renderBoard(); });
   check(await page.locator(".closedbar").count() === 1, `${name} 休市日顯示「今天休市」提示`);
-  if (name === "farmer") {
+  {
     // 手續費可調：設 10% 後，詳細頁「農民實得」要跟著變
     await page.evaluate(() => { localStorage.setItem("vs_fee", "10"); });
     const pr = page.locator(".mcard .mc-right:not(.nolink)");
@@ -204,12 +169,6 @@ async function checkNoJudgmentAndNames(page, name) {
   const all = t + (await page.textContent("#board"));
   check(!/偏貴|偏便宜/.test(all) && (await page.locator(".mcard .tag:not(.season)").count()) === 0, `${name} 看板卡片沒有偏貴／偏便宜標籤`);
   check(!/綜合/.test(all), `${name} 看板卡片沒有「綜合」均價`);
-  if (name === "merchant") {
-    const mv = await page.locator(".mc-mv").count();
-    check(mv > 0, `merchant 多品種卡片顯示「主要品種」的實際價（${mv} 張）`);
-    const banana = await page.evaluate(() => { const c = availableCrops().find((x) => x === "香蕉"); return c ? mainVar(c) : "（無香蕉）"; });
-    check(banana === "香蕉" || banana === "（無香蕉）", `merchant 香蕉的主要品種是同名品種「香蕉」，不是量很少的芭蕉（${banana}）`);
-  }
   const alias = await page.evaluate(() => [...document.querySelectorAll(".mcard .alias, .mcard .mc-nm small.alias")].map((e) => e.textContent).slice(0, 3));
   const vegAlias = /\((高麗菜|空心菜|大白菜|地瓜葉|小黃瓜|芭樂|哈密瓜|香瓜|火龍果|柳丁)\)/.test(all + alias.join(""));
   check(vegAlias, `${name} 名稱旁有常用俗名（例：番石榴(芭樂)；看到 ${alias.join("、") || "無"}）`);
@@ -227,12 +186,13 @@ async function checkLargeFont(ctx, url, name) {
     check(!!r && r.x >= 0 && r.x + r.width <= 390, `${name} 特大字體：更新內容彈窗的 ✕ 在畫面內（x=${r && Math.round(r.x)}）`);
     await p.click("#closeCl");
   }
+  if (name === "merchant") { await merchantXL(p); await p.evaluate((pre) => localStorage.removeItem(pre + "fs"), pre); await p.close(); return; }
   const g = await p.locator("#gear").boundingBox();
   check(!!g && g.x + g.width <= 390, `${name} 特大字體：右上 ⚙️ 沒被擠出畫面`);
   check(await noHScroll(p), `${name} 特大字體：看板沒有橫向捲動`);
   const card = p.locator(".mcard .mc-right:not(.nolink), button.mcard").first();
   if (await card.count()) { await card.click(); await p.waitForTimeout(500); check(await noHScroll(p), `${name} 特大字體：詳細頁沒有橫向捲動`); }
-  for (const t of name === "merchant" ? ["compare", "weather"] : ["forecast", "harvest"]) {
+  for (const t of ["forecast", "harvest"]) {
     await p.click(`.tab[data-t="${t}"]`); await p.waitForTimeout(400);
     check(await noHScroll(p), `${name} 特大字體：分頁「${t}」沒有橫向捲動`);
   }
@@ -347,9 +307,10 @@ async function checkMerchantR4(ctx, browser, iphone, url) {
   await p.goto(url, { waitUntil: "networkidle" });
   if (await p.locator("#clModal.on").count()) await p.click("#closeCl");
   const first = (sel) => p.evaluate((s) => { const b = document.querySelector(s); return b ? b.textContent.trim() : ""; }, sel);
+  await p.click('.tab[data-t="pick"]'); await p.waitForTimeout(300);
   const b0 = await first("#catbar button");
-  check(b0.includes("水果") && (await first("#catbar button.on")).includes("水果"), `merchant 看板第一顆是水果、預設選它（${b0}）`);
-  await p.click('.tab[data-t="compare"]'); await p.waitForTimeout(500);
+  check(b0.includes("水果") && (await first("#catbar button.on")).includes("水果"), `merchant「全部」第一顆是水果、預設選它（${b0}）`);
+  await p.evaluate(() => openCompare(null)); await p.waitForTimeout(500);
   check((await first("#cmpCat button")).includes("水果"), "merchant 比價第一顆是水果");
   // 打字搜尋：俗名「芭樂」→ 番石榴
   const hasGuava = await p.evaluate(() => Object.keys(cropMap()).includes("番石榴"));
@@ -368,11 +329,11 @@ async function checkMerchantR4(ctx, browser, iphone, url) {
   await p.fill("#cmpSearch", "");
   check(await noHScroll(p), "merchant 比價加了搜尋框沒有橫向捲動");
   await p.screenshot({ path: path.join(OUT, "merchant-compare-search.png") });
-  // 設定：沒有天氣地區、我的品項水果在前
-  await p.click("#gear"); await p.waitForTimeout(400);
+  // 設定：沒有天氣地區；品項改到「全部」挑，設定裡不再有勾選表
+  await p.evaluate(() => goHome()); await p.click("#gear"); await p.waitForTimeout(400);
   const st = (await p.textContent("#modal")) || "";
   check(!/天氣預報地區/.test(st) && (await p.locator("#regionSelect").count()) === 0, "merchant 設定裡沒有天氣地區了");
-  check((await first("#cropPick .pickh span")).includes("水果"), "merchant 設定「我的品項」水果在前");
+  check(/比各市場的批發價/.test(st), "merchant 設定裡找得到「比各市場的批發價」");
   await p.keyboard.press("Escape"); await p.goto(url, { waitUntil: "networkidle" });
   // 天氣頁：✏️ 修改
   await p.click('.tab[data-t="weather"]'); await p.waitForTimeout(400);
@@ -449,69 +410,253 @@ async function checkMapPinch(ctx, url, name) {
   await p.close();
 }
 
-async function checkNavBack(ctx, url) {
-  // 2026-11-01 使用者要求：左上角 ‹ 上一頁；返回後回到上次的地方（捲動位置、展開的品種）
+/* ── 精準進貨 2026-12-24 改版：我的貨／全部／價格頁／看走勢 ── */
+async function openMerchant(ctx, url, init) {
   const p = await ctx.newPage(); const errs = [];
   p.on("pageerror", (e) => errs.push(e.message));
+  if (init) await init(p);
   await p.goto(url, { waitUntil: "networkidle" });
   if (await p.locator("#clModal.on").count()) await p.click("#closeCl");
-  check(!(await p.locator("#navBack").isVisible()), "merchant 一進來沒有上一頁可回 → 不顯示 ‹");
-  // 多品種卡：「N 品種」自己一行、不會被拆成兩行
-  const vh = await p.evaluate(() => [...document.querySelectorAll(".mc-vhint")].map((e) => ({ rows: e.getClientRects().length, inName: !!e.closest(".mc-nm") })));
-  check(vh.length > 0 && vh.every((v) => v.rows === 1 && !v.inName), `merchant「N 品種」在名稱下一行、不斷行（${vh.length} 張）`);
-  // 找最後一張多品種卡：展開、捲到那裡、點價格進 K 線
-  const idx = await p.evaluate(() => { const cs = [...document.querySelectorAll("#mktBoard .mcard, .mcard")].filter((c) => c.querySelector(".mc-vhint")); return cs.length ? [...document.querySelectorAll(".mcard")].indexOf(cs[cs.length - 1]) : -1; });
-  if (idx < 0) { check(false, "merchant 找不到多品種卡，無法驗返回位置"); await p.close(); return; }
-  await p.locator(".mcard").nth(idx).locator(".mc-left").click(); await p.waitForTimeout(300);
-  const nm = await p.evaluate(() => PICK);
-  // 捲到「要點的那張品種卡」置中，不是整組置中：品種多（例：洋香瓜 10 幾種）整組比螢幕高時，第一張卡會在畫面外，
-  // Playwright 點之前會自己把它捲進來 → App 記到的位置跟這裡量的 y0 不同，測試就誤判（2026-11-02 資料重現：1673 vs 1231）
-  await p.evaluate(() => { document.querySelector(".vgroup .mc-right:not(.nolink)").scrollIntoView({ block: "center" }); });
-  await p.waitForTimeout(200);
-  const y0 = await p.evaluate(() => Math.round(scrollY));
-  await p.locator(".vgroup .mc-right:not(.nolink)").first().click(); await p.waitForTimeout(600);
-  check(await p.locator("#mktDetail").isVisible() && await p.locator("#navBack").isVisible(), "merchant 進 K 線後左上角出現 ‹");
-  await p.click("#navBack"); await p.waitForTimeout(500);
-  const back = await p.evaluate(() => ({ y: Math.round(scrollY), pick: PICK, open: !!document.querySelector(".vgroup"), list: getComputedStyle(document.getElementById("mktList")).display !== "none" }));
-  check(back.list && back.pick === nm && back.open, `merchant 按 ‹ 回看板，剛剛展開的「${nm}」品種還是展開的`);
-  check(Math.abs(back.y - y0) <= 4 && y0 > 100, `merchant 按 ‹ 回到原本捲到的位置（${y0} → ${back.y}）`);
-  // 詳細頁：不再有重複的「‹ 返回」；品種是下拉，可換同作物其他品種（2026-11-01 使用者要求）
-  await p.locator(".vgroup .mc-right:not(.nolink)").first().click(); await p.waitForTimeout(500);
-  check(await p.locator("#dtlBack").count() === 0, "merchant 詳細頁沒有重複的「‹ 返回」");
-  const vo = await p.evaluate(() => [...document.querySelectorAll("#dtlVar option")].map((o) => o.value));
-  const cur = await p.evaluate(() => CURVAR);
-  const other = vo.find((v) => v && v !== cur);
-  check(vo.length >= 2 && vo.includes(cur) && !!other, `merchant 詳細頁品種是下拉（${vo.join("、")}，目前 ${cur}）`);
-  if (other) {
-    await p.selectOption("#dtlVar", other); await p.waitForTimeout(500);
-    const after = await p.evaluate(() => ({ cv: CURVAR, sel: document.getElementById("dtlVar").value, d: getComputedStyle(document.getElementById("mktDetail")).display }));
-    check(after.cv === other && after.sel === other && after.d !== "none", `merchant 下拉換成「${other}」→ K 線改看該品種`);
-    check(await noHScroll(p), "merchant 品種下拉沒有造成橫向捲動");
-    await p.screenshot({ path: path.join(OUT, "merchant-detail-variety.png") });
+  return { p, errs };
+}
+const noErr = (errs, what) => check(errs.length === 0, `merchant ${what}沒有 JS 錯誤${errs.length ? "：" + errs.slice(0, 2).join(" | ") : ""}`);
+
+async function checkMyGoods(page, json) {
+  const rows = await page.evaluate(() => [...document.querySelectorAll("#board .row")].map((r) => ({ c: r.dataset.c, nm: r.querySelector(".r-nm").textContent, t: r.textContent, h: r.offsetHeight })));
+  check(rows.length >= 5, `merchant 我的貨有列表（${rows.length} 樣）`);
+  const all = rows.map((r) => r.t).join("|");
+  check(!/偏貴|偏便宜|適合|綜合/.test(all), "merchant 我的貨不下貴賤判斷、沒有「綜合」均價");
+  check(rows.every((r) => r.h >= 56), "merchant 每一列都夠大好點（≥56px）");
+  const cats = await page.evaluate(() => [...document.querySelectorAll("#board .row")].map((r) => cropCat(r.dataset.c)));
+  check(cats.lastIndexOf("水果") < cats.indexOf("蔬菜") || !cats.includes("蔬菜") || !cats.includes("水果"), "merchant 我的貨水果排在蔬菜前");
+  const nm = await page.evaluate(() => ["番石榴", "甘藍", "甜橙", "南瓜"].map(bigName).join(","));
+  check(/^芭樂,高麗菜,柳丁,南瓜$/.test(nm), `merchant 大字用平常講的名字（${nm}）`);
+  const mv = await page.evaluate(() => (availableCrops().includes("香蕉") ? mainVar("香蕉") : "香蕉"));
+  check(mv === "香蕉", `merchant 香蕉的主要品種是「香蕉」，不是量很少的芭蕉（${mv}）`);
+  const day = await page.evaluate(() => ({ t: document.querySelector(".dayline").textContent, d: dayCh(marketDay()) }));
+  check(day.t.includes(day.d) && /每公斤/.test(day.t), `merchant 最上面寫哪一天的價（${day.t.slice(0, 24)}）`);
+  check(await noHScroll(page), "merchant 我的貨沒有橫向捲動");
+  await page.screenshot({ path: path.join(OUT, "merchant-market.png") });
+  // 品種歷史（大檔）看走勢才下載
+  const vj = () => json.filter(([, q]) => q.endsWith("_v.json")).length;
+  const c = await page.evaluate(() => watchCrops().find((x) => mainVar(x)));
+  await page.locator(`#board .row[data-c="${c}"]`).click(); await page.waitForTimeout(400);
+  if (SPLIT) check(vj() === 0, "merchant 看價格頁不下載品種歷史（_v.json）");
+  await page.click("#goTrend"); await page.waitForTimeout(1200);
+  if (SPLIT) check(vj() >= 1, `merchant 看走勢才下載品種歷史（${vj()} 個）`);
+  check((await page.locator("#qchart svg").count()) === 1 && (await page.textContent("#qcap")).includes("去年同期"), "merchant 走勢圖有去年同期虛線");
+  check(!/偏貴|偏便宜|適合/.test(await page.evaluate(() => document.querySelector(".quote").textContent)), "merchant 走勢頁不下貴賤判斷");
+  await page.evaluate(() => { document.querySelector("details.offer").open = true; });
+  await page.fill("#ofPrice", "10"); await page.waitForTimeout(200);
+  check(/元\/公斤/.test(await page.textContent("#ofRes")), "merchant 檢查別人開的價：有結論");
+  // 品種下拉
+  const vo = await page.evaluate(() => [...document.querySelectorAll("#dtlVar option")].map((o) => o.value));
+  if (vo.length > 1) {
+    await page.selectOption("#dtlVar", vo[1]); await page.waitForTimeout(500);
+    check((await page.evaluate(() => CURVAR)) === vo[1] && (await page.inputValue("#dtlVar")) === vo[1], `merchant 走勢頁用下拉換品種（${vo[1]}）`);
   }
-  await p.click("#navBack"); await p.waitForTimeout(500);
-  check(Math.abs((await p.evaluate(() => Math.round(scrollY))) - y0) <= 4, "merchant 換過品種後按 ‹ 也回到原位置");
-  // 換分頁 → 上一頁回原分頁、原位置
-  // 用 el.click()：Playwright 的 click 會先把分頁列捲進畫面，記到的位置就變成頁首，驗不到「回原位置」
-  await p.evaluate(() => document.querySelector('.tab[data-t="weather"]').click()); await p.waitForTimeout(300);
-  await p.click("#navBack"); await p.waitForTimeout(500);
-  const wb = await p.evaluate(() => ({ tab: document.querySelector(".tab.on").dataset.t, y: Math.round(scrollY), nav: NAV.length }));
-  check(wb.tab === "market" && Math.abs(wb.y - y0) <= 4, `merchant 從天氣按 ‹ 回到看板原位置（${JSON.stringify(wb)} vs ${y0}）`);
+  await page.evaluate(() => { const w = wholesaleOf(DETAIL) || DETAIL;
+    RETAIL = { items: { [w]: [{ item: w, latest: ["2025-12", 60], mult: 3, lo: 2.5, hi: 3.5, n: 12 }] } }; renderTrend(DETAIL, CURVAR); });
+  const rt = (await page.textContent("#mktDetail .retail").catch(() => "")) || "";
+  check(/零售/.test(rt) && rt.includes("倍") && rt.includes("較舊"), "merchant 走勢頁有零售參考（含資料月份較舊提示）");
+  check(await noHScroll(page), "merchant 走勢頁沒有橫向捲動");
+  await page.screenshot({ path: path.join(OUT, "merchant-trend.png"), fullPage: true });
+}
+
+async function checkPick(ctx, url) {
+  // 使用者 2026-12-24：「目前選擇水果品種種類還是不是很方便」→ 大圖格點一下加入、再點拿掉
+  const { p, errs } = await openMerchant(ctx, url, (q) => q.addInitScript(() => { if (!sessionStorage.t) { for (const k of Object.keys(localStorage)) if (k.startsWith("jb_watch")) localStorage.removeItem(k); sessionStorage.t = 1; } }));
+  await p.click("#goPick"); await p.waitForTimeout(300);
+  check(await p.locator("#pickDone").isVisible() && !(await p.locator(".tabs").isVisible()), "merchant 挑貨頁底部換成「打字找／選好了」");
+  const n0 = await p.evaluate(() => watchCrops().length);
+  const c = await p.evaluate(() => document.querySelector("#pickGrid .tile:not(.on)").dataset.c);
+  const tile = p.locator(`.tile[data-c="${c}"]`);
+  await tile.click();
+  check((await tile.getAttribute("aria-pressed")) === "true" && (await p.textContent("#pickDone")).includes(`${n0 + 1} 樣`), `merchant 點一下加入「${c}」、按鈕數字 +1`);
+  await tile.click();
+  check((await tile.getAttribute("aria-pressed")) === "false" && (await p.textContent("#pickDone")).includes(`${n0} 樣`), "merchant 再點一下拿掉");
+  await tile.click();
+  const qty = await p.evaluate(() => [...document.querySelectorAll("#pickGrid > .tiles .tile")].slice(0, 12).map((t) => cropQty(t.dataset.c)));
+  check(qty.every((q, i) => !i || q <= qty[i - 1]), "merchant 常賣的（到貨量大）排前面");
+  await p.screenshot({ path: path.join(OUT, "merchant-pick.png") });
+  await p.click("#pickFind"); await p.fill("#cropSearch", "芭樂"); await p.waitForTimeout(200);
+  check((await p.evaluate(() => (document.querySelector("#pickGrid .tile") || { dataset: {} }).dataset.c)) === "番石榴", "merchant 打字找「芭樂」→ 番石榴");
+  await p.fill("#cropSearch", "高麗菜"); await p.waitForTimeout(200);
+  check((await p.evaluate(() => (document.querySelector("#pickGrid .tile") || { dataset: {} }).dataset.c)) === "甘藍", "merchant 正在看水果也找得到蔬菜（高麗菜 → 甘藍）");
+  await p.fill("#cropSearch", "沒有這種菜"); await p.waitForTimeout(200);
+  check((await p.textContent("#pickGrid")).includes("找不到"), "merchant 找不到時有說");
+  check(await noHScroll(p), "merchant 挑貨頁沒有橫向捲動");
+  await p.click("#pickDone"); await p.waitForTimeout(300);
+  check((await p.locator(`#board .row[data-c="${c}"]`).count()) === 1 && (await p.evaluate(() => SEARCH)) === "", `merchant 選好了 → 我的貨多了「${c}」、搜尋清空`);
+  await p.reload({ waitUntil: "networkidle" });
+  check((await p.locator(`#board .row[data-c="${c}"]`).count()) === 1, "merchant 重開 App 還在");
+  // 換到還沒選過的市場：我的貨跟著帶過去；目前市場沒資料的品項不會被默默刪掉
+  const other = await p.evaluate(() => marketNames().find((m) => m !== MARKET && INDEX.latest[m] && Object.keys(INDEX.latest[m]).length > 60));
+  const mk0 = await p.evaluate(() => MARKET), before = await p.evaluate(() => S.watch(MARKET));
+  await p.selectOption("#mktSelBoard", other); await p.waitForTimeout(1200);
+  check((await p.evaluate((m) => MARKET === m && S.market === m, other)) && JSON.stringify(await p.evaluate(() => S.watch(MARKET))) === JSON.stringify(before), `merchant 換到${other}市場，我的貨跟著帶過去`);
+  await p.selectOption("#mktSelBoard", mk0); await p.waitForTimeout(800);
+  await p.evaluate(() => S.setWatch(MARKET, [])); await p.reload({ waitUntil: "networkidle" });
+  check((await p.textContent("#board")).includes("還沒有選東西") && await p.locator("#goPick").isVisible(), "merchant 全部拿掉時告訴你按哪裡加");
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("jb_watch") || k === "jb_market") localStorage.removeItem(k); });
+  noErr(errs, "挑貨"); await p.close();
+}
+
+async function checkPriceCalc(ctx, url) {
+  const { p, errs } = await openMerchant(ctx, url);
+  await p.evaluate(() => localStorage.removeItem("jb_calc"));
+  const c = await p.evaluate(() => watchCrops().find((x) => cropCat(x) === "水果" && varList(x).length >= 4) || watchCrops()[0]);
+  await p.evaluate((x) => openDetail(x), c); await p.waitForTimeout(300);
+  // 把批發價固定成 100，算出來的數字才能手算核對
+  const fix = (w) => p.evaluate((v) => { if (!window.__pv) window.__pv = priceView; priceView = (...a) => { const r = window.__pv(...a); return r && { ...r, avg: v }; }; renderPrice(DETAIL, CURVAR); }, w);
+  const vals = () => p.evaluate(() => [...document.querySelectorAll("#calc .c-v")].map((e) => e.textContent));
+  await fix(100);
+  let v = await vals();
+  check(JSON.stringify(v) === JSON.stringify(["91.0 元", "106.0 元", "91～106 元", "138 元"]), `merchant 自動計算：批發 100 → 農民實拿 91、成本 106、直接買 91～106、賣 138（${v.join("、")}）`);
+  check((await p.textContent("#calc")).includes("果農送市場"), "merchant 水果寫「果農」");
+  await fix(2); v = await vals();
+  check(v[0] === "不夠運費" && v[2] === "2 元以下", `merchant 很便宜的貨：扣完運費倒貼 → 寫「不夠運費」，不顯示負數（${v.join("、")}）`);
+  await fix(100);
+  await p.click("#feeOpen");
+  await p.click('.step button[data-k="fee"][data-d="-1"]'); await p.click('.step button[data-k="fee"][data-d="-1"]');
+  await p.click('.step button[data-k="f"][data-d="1"]'); await p.click('.step button[data-k="mk"][data-d="1"]');
+  v = await vals();
+  check(JSON.stringify(v) === JSON.stringify(["91.5 元", "105.0 元", "92～105 元", "147 元"]), `merchant 改費用（5%、3.5 元、4 成）馬上重算（${v.join("、")}）`);
+  await p.click("#feeDone");
+  check(JSON.stringify(await p.evaluate(() => JSON.parse(localStorage.getItem("jb_calc")))) === '{"fee":5,"mk":4,"f":3.5,"v":2}', "merchant 費用改一次就記住（jb_calc）");
+  await p.click("#unitBtn"); await p.waitForTimeout(200); v = await vals();
+  check(v[0] === "54.9 元" && v[1] === "63.0 元" && (await p.textContent("#unitBtn")).trim() === "每台斤", `merchant 換每台斤：全部跟著 ×0.6（${v.join("、")}）`);
+  await p.click("#unitBtn");
+  await p.evaluate(() => { localStorage.setItem("jb_calc", "{壞掉"); renderPrice(DETAIL, CURVAR); });
+  check((await vals())[0] === "91.0 元", "merchant 費用設定壞掉 → 用預設值，不當機");
+  await p.evaluate(() => { localStorage.setItem("jb_calc", '{"fee":-5,"mk":999}'); renderPrice(DETAIL, CURVAR); });
+  check((await vals())[0] === "91.0 元", "merchant 費用超出合理範圍 → 用預設值");
+  await p.evaluate(() => { localStorage.removeItem("jb_calc"); priceView = window.__pv; renderPrice(DETAIL, CURVAR); });
+  // 品種大按鈕
+  const vs = await p.evaluate(() => [...document.querySelectorAll(".vars button[data-v]")].map((b) => b.dataset.v));
+  if (vs.length > 1) {
+    check((await p.evaluate(() => CURVAR)) === vs[0], `merchant 品種第一個是主要品種（${vs.join("、")}）`);
+    const h0 = await p.textContent("#wPrice");
+    await p.locator(".vars button[data-v]").nth(1).click(); await p.waitForTimeout(200);
+    const want = await p.evaluate((x) => pxU(priceView(DETAIL, x).avg).toFixed(1), vs[1]);
+    check((await p.textContent("#wPrice")) === want, `merchant 點品種按鈕 → 價格換成「${vs[1]}」（${h0} → ${want}）`);
+  }
+  // iPhone 一個畫面看完（iPhone 13 的 Safari 可視高度約 664）
+  const b = await p.evaluate(() => { scrollTo(0, 0); return Math.round(document.getElementById("goTrend").getBoundingClientRect().bottom); });
+  check(b <= 664, `merchant 價格頁一個畫面看得完（底 ${b} ≤ 664）`);
+  check(await noHScroll(p), "merchant 價格頁沒有橫向捲動");
+  await p.screenshot({ path: path.join(OUT, "merchant-price.png") });
+  const veg = await p.evaluate(() => { const x = availableCrops().find((y) => cropCat(y) === "蔬菜" && priceView(y, mainVar(y) || undefined)); openDetail(x); return document.getElementById("calc").textContent; });
+  check(veg.includes("菜農送市場") && veg.includes("運費紙箱 2 元"), "merchant 蔬菜寫「菜農」、運費用蔬菜的");
+  // 所有品項的價格頁都打得開、名字不撐破
+  const bad = await p.evaluate(() => { const out = []; for (const x of availableCrops()) { openDetail(x);
+    const h = document.getElementById("pgTitle"); if (/NaN|undefined|null/.test(document.getElementById("mktDetail").textContent) || document.documentElement.scrollWidth > innerWidth + 1 || h.scrollWidth > h.clientWidth + 1) out.push(x); } return out; });
+  check(bad.length === 0, `merchant 每一樣的價格頁都正常、標題放得下${bad.length ? "（有問題：" + bad.slice(0, 8).join("、") + "）" : ""}`);
+  noErr(errs, "價格頁"); await p.close();
+}
+
+async function checkStaleAndDemo(ctx, url) {
+  // 2026-12 農業部主機斷線：App 看起來一切正常，其實是好幾天前的價 → 舊了要寫清楚；連不上時要說是示範數字
+  const { p, errs } = await openMerchant(ctx, url);
+  const at = (n) => p.evaluate((k) => { const d = new Date(marketDay() + "T12:00:00+08:00"); d.setDate(d.getDate() + k); const iso = d.toISOString().slice(0, 10);
+    todayISO = () => iso; renderBoard(); const e = document.querySelector(".dayline"); return { t: e.textContent, old: e.classList.contains("old") }; }, n);
+  const a = await at(0), b = await at(1), c = await at(5);
+  check(a.t.includes("今天") && !a.old && b.t.includes("昨天") && !b.old, "merchant 今天、昨天的價不警告");
+  check(c.old && c.t.includes("已經 5 天沒有新價格"), `merchant 5 天沒新價格 → 黃底提醒（${c.t.slice(0, 40)}）`);
+  const wk = await p.evaluate(() => document.querySelectorAll("#board .wk.up, #board .wk.dn, #board .wk.mid").length);
+  check(wk > 0 && !(await p.textContent("#board")).includes("最近沒成交"), "merchant 全市場停更時，不會把每樣都說成沒成交");
+  await p.evaluate(() => { const e = INDEX.markets.find((m) => m.name === MARKET); e.closed = [...(e.closed || []), todayISO()]; renderBoard(); });
+  check((await p.locator(".closedbar").count()) === 1, "merchant 休市日顯示「今天休市」");
+  noErr(errs, "資料日期"); await p.close();
+  const d = await openMerchant(ctx, url, (q) => q.route("**/prices_index.json", (r) => r.abort()));
+  check((await d.p.locator("#demoBar").count()) === 1 && (await d.p.locator("#board .row").count()) > 0, "merchant 連不上資料 → 寫明是示範數字、不白畫面");
+  noErr(d.errs, "示範資料"); await d.p.close();
+}
+
+async function checkCompare(ctx, url) {
+  const { p: page, errs } = await openMerchant(ctx, url);
+  await page.evaluate(() => { openDetail(watchCrops()[0]); openTrend(); });
+  await page.click("#goCmp"); await page.waitForTimeout(500);
+  check((await page.inputValue("#cmpCrop")) === (await page.evaluate(() => watchCrops()[0])), "merchant 從走勢進比價，直接比剛剛看的那一樣");
+  const cmp = await page.evaluate(() => [...document.querySelectorAll(".cmprow")].map((el) => ({
+    cheap: el.classList.contains("cheap"), old: el.classList.contains("old"), date: ((el.querySelector("small") || {}).textContent || "").slice(0, 10) })));   // 小字＝日期＋價差說明，只取日期
+  const newest = cmp.reduce((a, r) => (r.date > a ? r.date : a), "");
+  const cheap = cmp.find((r) => r.cheap);
+  check(cmp.length > 0 && !!cheap, `merchant 比價有排名且有「最便宜」（${cmp.length} 個市場）`);
+  check(!cheap || (Date.parse(newest) - Date.parse(cheap.date)) / 864e5 <= 4, `merchant「最便宜」不是舊價（${cheap && cheap.date} vs 最新 ${newest}）`);
+  check(cmp.filter((r) => r.old).every((r) => (Date.parse(newest) - Date.parse(r.date)) / 864e5 > 4), "merchant 標「舊價」的都超過 4 天沒成交");
+    await page.waitForTimeout(400);
+  const sm = await page.evaluate(() => [...document.querySelectorAll(".cmprow small")].map((s) => s.textContent).join("|"));
+  check(sm.includes("比各市場平均") && (sm.includes("你的市場") || sm.includes("比")), `merchant 比價列有「比你的市場」「比各市場平均」`);
+  await page.fill("#cmpFreight", "5");
+  await page.waitForTimeout(500);
+  const sm2 = await page.evaluate(() => [...document.querySelectorAll(".cmprow small")].map((s) => s.textContent).join("|"));
+  check(sm2.includes("含運") && (await page.evaluate(() => localStorage.getItem("jb_freight"))) === "5", "merchant 填運費後顯示含運價、並記住設定");
+  check(await noHScroll(page), "merchant 比價頁加資訊後沒有橫向捲動");
+  await page.screenshot({ path: path.join(OUT, "merchant-compare-new.png") });
+  await page.fill("#cmpFreight", "");
+  // 回測發現「全部綜合」會把不同品種混著比 → 預設比主要品種；選全部綜合要有提醒；價差 2 倍以上要標示
+  const pick = await page.evaluate(() => { const sel = document.getElementById("cmpCrop");
+    const c = [...sel.options].map((o) => o.value).find((v) => cmpVarieties(v).length > 1); if (!c) return null;
+    sel.value = c; sel.dispatchEvent(new Event("change")); return { c, v: document.getElementById("cmpVar").value }; });
+  if (pick) {
+    check(pick.v !== "", `merchant 比價預設比主要品種（${pick.c}·${pick.v}），不是全部綜合`);
+    await page.selectOption("#cmpVar", "");
+    await page.waitForTimeout(300);
+    check(await page.locator(".cmpmix").count() === 1, "merchant 選「全部綜合」時提醒各市場品種不同");
+  }
+  const odd = await page.evaluate(() => { const w = cropMap()[document.getElementById("cmpCrop").value];
+    const row = document.querySelector(".cmprow:not(.old)"); if (!row || document.querySelectorAll(".cmprow:not(.old)").length < 3) return false;   // 要挑近期有價的市場：舊價不參加比較
+      const o = INDEX.latest[row.dataset.mk]; o[w] = { ...o[w], avg: o[w].avg * 10 }; renderCompare(); return true; });
+  if (odd) check(await page.locator(".cmpodd").count() >= 1, "merchant 價差 2 倍以上的市場標「可能等級／包裝不同」");
+  check(await page.locator("details.cmpbt").count() === 1, "merchant 比價頁附回測說明（跨市場進貨真的比較省嗎）");
+  check(await noHScroll(page), "merchant 比價頁加警示後沒有橫向捲動");
+  noErr(errs, "比價"); await page.close();
+}
+
+async function merchantXL(p) {
+  const inside = async (sel) => { const r = await p.locator(sel).boundingBox(); return !!r && r.x >= 0 && r.x + r.width <= 390.5; };
+  check(await inside("#gear") && await inside("#mktSelBoard"), "merchant 特大字體：市場按鈕、設定都在畫面內");
+  const steps = [["我的貨", "goHome()"], ["全部", 'switchTab("pick")'], ["價格頁", "goHome();openDetail(watchCrops().find((x)=>mainVar(x)))"], ["改費用", 'document.getElementById("feeOpen").click()'],
+    ["走勢", "FEE_OPEN=false;openTrend()"], ["比各市場", "openCompare(DETAIL)"], ["天氣", 'switchTab("weather")'], ["設定", "goHome();openSettings()"]];
+  for (const [n, js] of steps) { await p.evaluate(js); await p.waitForTimeout(400);
+    check(await noHScroll(p), `merchant 特大字體：${n}沒有橫向捲動`);
+    await p.screenshot({ path: path.join(OUT, `merchant-xl-${n}.png`) }); }
+}
+
+async function checkNavBack(ctx, url) {
+  // 使用者要求：左上角 ‹ 上一頁；返回後回到上次的地方。順序：我的貨 → 價格頁 → 走勢 → 比價 → 別的市場的價格頁，一步步退
+  const { p, errs } = await openMerchant(ctx, url);
+  const y = () => p.evaluate(() => Math.round(scrollY));
+  const st = () => p.evaluate(() => ({ page: document.documentElement.dataset.page, mk: MARKET, crop: DETAIL }));
+  const back = async () => { await p.click("#navBack"); await p.waitForTimeout(400); };
+  check(!(await p.locator("#navBack").isVisible()), "merchant 首頁沒有上一頁可回 → 不顯示 ‹");
+  const last = p.locator("#board .row").last(); await last.evaluate((e) => e.scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
+  const y0 = await y(), crop = await last.getAttribute("data-c");
+  await last.click(); await p.waitForTimeout(400);
+  check((await st()).page === "price" && (await y()) === 0 && await p.locator("#navBack").isVisible(), "merchant 點一樣 → 價格頁（從最上面開始）、出現 ‹");
+  await p.click("#goTrend"); await p.waitForTimeout(600);
+  await p.locator("#goCmp").evaluate((e) => e.scrollIntoView({ block: "center" })); await p.waitForTimeout(200);
+  const yT = await y();
+  await p.click("#goCmp"); await p.waitForTimeout(500);
+  const mk0 = (await st()).mk;
+  const i = await p.evaluate((m) => [...document.querySelectorAll(".cmprow")].findIndex((r) => r.dataset.mk !== m), mk0);
+  await p.locator(".cmprow").nth(Math.max(0, i)).click(); await p.waitForTimeout(1200);
+  const s1 = await st();
+  check(s1.page === "price" && s1.crop === crop && s1.mk !== mk0, `merchant 比價點${s1.mk}市場 → 看${s1.mk}的價格頁`);
+  check((await p.evaluate(() => S.market)) === mk0, "merchant 只是看一下，沒有換掉我的市場");
+  await back(); check((await st()).page === "compare", "merchant ‹ 直接回比價");
+  await back(); const s2 = await st();
+  check(s2.page === "trend" && s2.mk === mk0 && Math.abs((await y()) - yT) <= 4, `merchant ‹ 回走勢原位置、市場換回${mk0}（${yT} → ${await y()}）`);
+  await back(); check((await st()).page === "price", "merchant ‹ 回價格頁");
+  await back(); check((await st()).page === "home" && Math.abs((await y()) - y0) <= 4 && y0 > 50, `merchant ‹ 回我的貨原位置（${y0} → ${await y()}）`);
   check(!(await p.locator("#navBack").isVisible()), "merchant 退到底後 ‹ 自動藏起來");
-  // 比價點市場 → K 線；返回直接回比價（不停在中間的看板）
-  await p.click('.tab[data-t="compare"]'); await p.waitForTimeout(500);
-  await p.locator(".cmprow").first().click(); await p.waitForTimeout(1200);
-  check(await p.locator("#mktDetail").isVisible(), "merchant 比價點市場進 K 線");
-  await p.click("#navBack"); await p.waitForTimeout(500);
-  check(await p.locator('.tab.on[data-t="compare"]').count() === 1, "merchant 從比價進的 K 線，‹ 直接回比價");
-  // 彈窗開著時，上一頁先關彈窗
-  await p.click("#gear"); await p.waitForTimeout(300);
-  await p.evaluate(() => goBack()); await p.waitForTimeout(200);
+  // 點「我的貨」一律回首頁；設定開著時上一頁先關設定
+  await p.click('.tab[data-t="weather"]'); await p.waitForTimeout(300); await p.click('.tab[data-t="market"]'); await p.waitForTimeout(300);
+  check((await st()).page === "home" && (await p.evaluate(() => NAV.length)) === 0, "merchant 點「我的貨」回首頁、上一頁紀錄歸零");
+  await p.click("#gear"); await p.waitForTimeout(300); await p.evaluate(() => goBack()); await p.waitForTimeout(200);
   check(!(await p.locator("#modal.on").count()), "merchant 設定開著時，上一頁先關設定");
-  check(await noHScroll(p), "merchant 加了 ‹ 沒有橫向捲動");
-  check(errs.length === 0, `merchant 上一頁沒有 JS 錯誤${errs.length ? "：" + errs.slice(0, 2).join(" | ") : ""}`);
-  await p.screenshot({ path: path.join(OUT, "merchant-navback.png") });
-  await p.close();
+  noErr(errs, "上一頁"); await p.close();
 }
 
 async function checkYearStatsAndMonths(ctx, url, name) {
@@ -522,9 +667,9 @@ async function checkYearStatsAndMonths(ctx, url, name) {
   await p.goto(url, { waitUntil: "networkidle" });
   if (await p.locator("#clModal.on").count()) await p.click("#closeCl");
   // 資料天天變：不寫死品項，挑一個近 14 天有成交、近一年資料夠的
-  const c = await p.evaluate(() => availableCrops().find((x) => { const pv = priceView(x); return pv && pv.stale <= 14 && Core.yearStats(seriesFor(x)); }));
+  const c = await p.evaluate(() => availableCrops().find((x) => { const pv = priceView(x); if (typeof openTrend === "function" && mainVar(x)) return false; return pv && pv.stale <= 14 && Core.yearStats(seriesFor(x)); }));
   if (!c) { check(false, `${name} 找不到有一年資料的品項，無法驗一年百分位`); await p.close(); return; }
-  await p.evaluate((x) => openDetail(x, null), c); await p.waitForTimeout(500);
+  await p.evaluate((x) => { openDetail(x, null); if (typeof openTrend === "function") openTrend(); }, c); await p.waitForTimeout(500);
   const ys = await p.evaluate(() => { const d = document.querySelector("#mktDetail .ystat"); return d ? d.textContent : ""; });
   const want = await p.evaluate((x) => { const y = Core.yearStats(seriesFor(x)); return { p: Math.round(y.pct * 100), s: y.sup == null ? null : y.sup.toFixed(2) }; }, c);
   check(ys.includes(`一年百分位 ${want.p}%`) && (want.s === null || ys.includes(`到貨量比 ${want.s}`)), `${name} 詳細頁有一年百分位、到貨量比（${c}：${ys.slice(0, 28)}）`);
@@ -533,7 +678,7 @@ async function checkYearStatsAndMonths(ctx, url, name) {
     n: document.querySelectorAll("#mktDetail .mh").length, q: document.querySelectorAll("#mktDetail .mh .mq").length }));
   check(mh.n === 12 && mh.q === 12 && mh.t.includes("到貨量") && !/適合|便宜月|高價月/.test(mh.t), `${name} 12 個月圖同時有價格與到貨量、標題不下判斷（${mh.t}）`);
   // 模擬淡季：拿掉 6～8 月的成交 → 那 3 格要變灰（幾乎沒貨）
-  await p.evaluate((x) => { const s = seriesFor(x); for (const d of Object.keys(s)) if (["06", "07", "08"].includes(d.slice(5, 7))) delete s[d]; renderDetail(x, null); }, c);
+  await p.evaluate((x) => { const s = seriesFor(x); for (const d of Object.keys(s)) if (["06", "07", "08"].includes(d.slice(5, 7))) delete s[d]; (typeof renderTrend === "function" ? renderTrend : renderDetail)(x, null); }, c);
   const none = await p.evaluate(() => [...document.querySelectorAll("#mktDetail .mh.none b")].map((b) => b.textContent));
   check(["6月", "7月", "8月"].every((m) => none.includes(m)), `${name} 沒到貨的月份變灰（${none.join("、")}）`);
   // 特大字：月份格與說明不撐寬畫面
@@ -548,45 +693,37 @@ async function checkYearStatsAndMonths(ctx, url, name) {
 }
 
 async function checkTargetPrice(ctx, url) {
-  // 2026-11-02：我的品項設目標價 → 看板「今天進貨參考」寫已到價／還差 X 元；只存在手機（jb_target_市場）
-  const p = await ctx.newPage(); const errs = [];
-  p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto(url, { waitUntil: "networkidle" });
-  if (await p.locator("#clModal.on").count()) await p.click("#closeCl");
-  await p.evaluate(() => localStorage.removeItem("jb_digest"));
+  // 走勢頁設目標價 → 到價時「我的貨」那一列寫；只存在手機（jb_target_市場）
+  const { p, errs } = await openMerchant(ctx, url);
   const pick = await p.evaluate(() => { for (const c of watchCrops()) { const v = mainVar(c); const pv = priceView(c, v || undefined);
     if (pv && pv.stale <= 7) return { c, v, avg: pv.avg, mk: MARKET }; } return null; });
-  if (!pick) { check(false, "merchant 我的品項裡沒有近 7 天有成交的，無法驗目標價"); await p.close(); return; }
-  const key = "jb_target_" + pick.mk, label = pick.v ? `${pick.c}·${pick.v}` : pick.c;
-  const openIt = async () => { await p.evaluate(({ c, v }) => openDetail(c, v), pick); await p.waitForTimeout(400);
-    await p.evaluate(() => { document.getElementById("tgtBox").open = true; }); };
+  if (!pick) { check(false, "merchant 我的貨裡沒有近 7 天有成交的，無法驗目標價"); await p.close(); return; }
+  const key = "jb_target_" + pick.mk;
+  const openIt = async () => { await p.evaluate(({ c, v }) => { openDetail(c, v); openTrend(); document.getElementById("tgtBox").open = true; }, pick); await p.waitForTimeout(300); };
   const setTo = async (v) => { await p.fill("#tgtIn", String(v)); await p.dispatchEvent("#tgtIn", "change"); await p.waitForTimeout(200); };
-  const digest = async () => { await p.click("#navBack"); await p.waitForTimeout(500); return (await p.textContent(".digest").catch(() => "")) || ""; };
+  const row = async () => { await p.evaluate(() => goHome()); return p.textContent(`#board .row[data-c="${pick.c}"]`); };
   await openIt();
-  check((await p.textContent("#tgtSum")).includes("到價提醒"), "merchant 詳細頁有「🎯 目標價」，還沒設時寫「到價提醒」");
+  check((await p.textContent("#tgtSum")).includes("設定目標價"), "merchant 走勢頁有「設定目標價」");
   const high = Math.ceil(pick.avg) + 5;
   await setTo(high);
   check((await p.textContent("#tgtSum")).includes("已到價"), `merchant 目標價 ${high} ≥ 現價 ${pick.avg} → 已到價`);
   const st = await p.evaluate((k) => JSON.parse(localStorage.getItem(k) || "null"), key);
   check(!!st && Object.values(st).some((x) => x.c === pick.c && x.p === high), `merchant 目標價只存在手機（${key}）`);
-  let dg = await digest();
-  check(dg.includes("🎯") && dg.includes(label) && dg.includes("已到價"), `merchant 看板「今天進貨參考」寫 ${label} 已到價`);
-  check(!/適合|偏貴|偏便宜/.test(dg), "merchant 目標價提醒只講事實");
+  check((await row()).includes("已到你的目標價"), `merchant 我的貨「${pick.c}」那一列寫已到目標價`);
   check(await noHScroll(p), "merchant 目標價提醒沒有橫向捲動");
-  await p.screenshot({ path: path.join(OUT, "merchant-target-digest.png") });
+  await p.screenshot({ path: path.join(OUT, "merchant-target.png") });
   // 目標價低於現價 → 還差 X 元；切台斤要換算（存的是元/公斤）
   await openIt();
   const low = Math.round(pick.avg * 5) / 10, gapKg = pick.avg - low, gapTai = gapKg * 0.6;
   const fx = (d) => (d < 0.1 ? d.toFixed(2) : d.toFixed(1));
   await setTo(low);
   check((await p.textContent("#tgtSum")).includes(`還差 ${fx(gapKg)} 元`), `merchant 目標價 ${low} < 現價 ${pick.avg} → 還差 ${fx(gapKg)} 元`);
-  await p.click('#dtlUnit button[data-u="tai"]'); await p.waitForTimeout(300);
+  await p.click("#unitBtn"); await p.waitForTimeout(300);
   const sumTai = await p.textContent("#tgtSum");
   check(sumTai.includes("元/台斤") && sumTai.includes(`還差 ${fx(gapTai)} 元`) && (await p.inputValue("#tgtIn")) === String(+(low * 0.6).toFixed(2)),
     `merchant 切台斤：目標價與差額都換算（${sumTai.trim()}）`);
-  await p.click('#dtlUnit button[data-u="kg"]'); await p.waitForTimeout(300);
-  dg = await digest();
-  check(dg.includes(label) && dg.includes(`還差 ${fx(gapKg)} 元`), `merchant 看板寫 ${label} 還差 ${fx(gapKg)} 元`);
+  await p.click("#unitBtn"); await p.waitForTimeout(300);
+  check(!(await row()).includes("目標價"), "merchant 還沒到價時，我的貨不寫（不吵）");
   // 填錯不存；手機不讓存（私密瀏覽）要說、不當機；存的東西壞掉當作沒設
   await openIt();
   await setTo(-5);
@@ -597,21 +734,17 @@ async function checkTargetPrice(ctx, url) {
   await p.evaluate(() => { Storage.prototype.setItem = window.__si; });
   check((await p.textContent("#toast")).includes("沒存到"), "merchant 手機不讓存設定 → 提示目標價沒存到");
   await p.click("#tgtClr"); await p.waitForTimeout(200);
-  check((await p.evaluate((k) => localStorage.getItem(k), key)) === null && (await p.textContent("#tgtSum")).includes("到價提醒"), "merchant 按「清除」→ 目標價刪掉");
-  dg = await digest();
-  check(!dg.includes("🎯"), "merchant 清除後看板不再寫目標價");
-  await p.evaluate((k) => { localStorage.setItem(k, "{壞掉"); localStorage.removeItem("jb_digest"); renderBoard(); }, key);
-  check(await p.locator(".mcard").count() > 0, "merchant 目標價設定壞掉（不是 JSON）→ 當作沒設，看板照常");
+  check((await p.evaluate((k) => localStorage.getItem(k), key)) === null && (await p.textContent("#tgtSum")).includes("設定目標價"), "merchant 按「清除」→ 目標價刪掉");
+  await p.evaluate((k) => { localStorage.setItem(k, "{壞掉"); goHome(); }, key);
+  check(await p.locator("#board .row").count() > 0, "merchant 目標價設定壞掉（不是 JSON）→ 當作沒設，照常");
   await p.evaluate((k) => localStorage.removeItem(k), key);
-  // 不在我的品項的（例：搜尋進來）不能設，告訴使用者去哪裡勾
-  const other = await p.evaluate(() => { const w = new Set(watchCrops()); return availableCrops().find((c) => !w.has(c)) || null; });
+  const other = await p.evaluate(() => { const w = new Set(watchCrops()); return availableCrops().find((c) => !w.has(c) && priceView(c, mainVar(c) || undefined)) || null; });
   if (other) {
-    await p.evaluate((c) => openDetail(c, null), other); await p.waitForTimeout(400);
+    await p.evaluate((c) => { openDetail(c); openTrend(); }, other); await p.waitForTimeout(300);
     const t = (await p.textContent("#mktDetail .tgtbox").catch(() => "")) || "";
-    check((await p.locator("#tgtIn").count()) === 0 && t.includes("我的品項"), `merchant 不在我的品項的「${other}」：不能設目標價、說去哪裡勾`);
+    check((await p.locator("#tgtIn").count()) === 0 && t.includes("加進我的貨"), `merchant 不在我的貨的「${other}」：不能設目標價、說去哪裡加`);
   }
-  check(errs.length === 0, `merchant 目標價沒有 JS 錯誤${errs.length ? "：" + errs.slice(0, 2).join(" | ") : ""}`);
-  await p.close();
+  noErr(errs, "目標價"); await p.close();
 }
 
 async function checkUpdateBar(ctx, url, name) {
@@ -634,10 +767,6 @@ async function checkLazyVariants(page, name, json) {
   check(before === 0, `${name} 首次載入沒有下載品種歷史（_v.json）`);
   const child = page.locator(".mc-child .mc-right:not(.nolink)");
   let opened = false;
-  if (name === "merchant") {
-    const exp = page.locator(".mcard .mc-left .mc-exp");
-    if (await exp.count()) { await exp.first().click(); await page.waitForTimeout(400); }
-  }
   if (await child.count()) { await child.first().click(); opened = true; }
   else {
     const varCard = page.locator(".mcard:has(.mc-var) .mc-r1");
@@ -666,7 +795,11 @@ async function visitTabs(page, name, tabs) {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ ...iphone, serviceWorkers: "block" });
 
+  let lsFarmer = [];
+  const only = process.env.E2E_APP || "";
+
   // ── 精準務農 ──
+  if (only !== "merchant") {
   const f = await openApp(ctx, base, "farmer");
   check((await f.page.textContent("#mode")).includes("實際資料"), "farmer 讀到真實行情（頁首「實際資料」）");
   check(f.json.some(([s, p]) => s === 200 && /\/Fruit\/prices\/\d+\.json$/.test(p)), "farmer 歷史行情檔 200");
@@ -687,33 +820,23 @@ async function visitTabs(page, name, tabs) {
   await checkMapPinch(ctx, base, "farmer");
   await f.page.goto(base, { waitUntil: "networkidle" });
   await visitTabs(f.page, "farmer", ["forecast", "harvest", "market"]);
-  const lsFarmer = await f.page.evaluate(() => Object.keys(localStorage));
+  lsFarmer = await f.page.evaluate(() => Object.keys(localStorage));
   check(lsFarmer.length > 0 && lsFarmer.every((k) => k.startsWith("vs_")), `farmer 只寫 vs_ 設定（${lsFarmer.join(",")}）`);
   check(f.errors.length === 0, `farmer 沒有 JS 錯誤${f.errors.length ? "：" + f.errors.slice(0, 3).join(" | ") : ""}`);
+  }
 
   // ── 精準進貨（同一個瀏覽器環境＝同網域共用 localStorage）──
+  if (only !== "farmer") {
   const m = await openApp(ctx, base + "merchant/", "merchant");
-  check((await m.page.textContent("#mode")).includes("實際資料"), "merchant 讀到真實行情（頁首「實際資料」）");
+  check(await m.page.evaluate(() => LIVE) && (await m.page.locator("#demoBar").count()) === 0, "merchant 讀到真實行情（沒有「示範數字」橫幅）");
   check(m.json.length > 0 && m.json.every(([, p]) => p.startsWith("/Fruit/merchant/")), "merchant 只讀自己目錄的 JSON（不會讀到務農的）");
   check(m.json.some(([s, p]) => s === 200 && /_recent\.json$/.test(p)), "merchant 當月行情檔 200");
   check(!m.json.some(([s]) => s >= 400), "merchant 沒有 JSON 讀取失敗");
-  if (SPLIT) await checkLazyVariants(m.page, "merchant", m.json);
-  await m.page.goto(base + "merchant/", { waitUntil: "networkidle" });
-  await checkBoardAndDetail(m.page, "merchant");
-  await m.page.goto(base + "merchant/", { waitUntil: "networkidle" });
-  await checkNewFeatures(m.page, "merchant", m.json, base);
-  await m.page.goto(base + "merchant/", { waitUntil: "networkidle" });
-  await m.page.click('.tab[data-t="compare"]');
-  await m.page.waitForTimeout(500);
-  const cmp = await m.page.evaluate(() => [...document.querySelectorAll(".cmprow")].map((el) => ({
-    cheap: el.classList.contains("cheap"), old: el.classList.contains("old"), date: ((el.querySelector("small") || {}).textContent || "").slice(0, 10) })));   // 小字＝日期＋價差說明，只取日期
-  const newest = cmp.reduce((a, r) => (r.date > a ? r.date : a), "");
-  const cheap = cmp.find((r) => r.cheap);
-  check(cmp.length > 0 && !!cheap, `merchant 比價有排名且有「最便宜」（${cmp.length} 個市場）`);
-  check(!cheap || (Date.parse(newest) - Date.parse(cheap.date)) / 864e5 <= 4, `merchant「最便宜」不是舊價（${cheap && cheap.date} vs 最新 ${newest}）`);
-  check(cmp.filter((r) => r.old).every((r) => (Date.parse(newest) - Date.parse(r.date)) / 864e5 > 4), "merchant 標「舊價」的都超過 4 天沒成交");
-  await m.page.goto(base + "merchant/", { waitUntil: "networkidle" });
-  await checkNoJudgmentAndNames(m.page, "merchant");
+  await checkMyGoods(m.page, m.json);
+  await checkPick(ctx, base + "merchant/");
+  await checkPriceCalc(ctx, base + "merchant/");
+  await checkStaleAndDemo(ctx, base + "merchant/");
+  await checkCompare(ctx, base + "merchant/");
   await checkLargeFont(ctx, base + "merchant/", "merchant");
   await checkTyphoonMap(ctx, base + "merchant/", "merchant");
   await checkWeatherTabs(ctx, base + "merchant/");
@@ -724,12 +847,13 @@ async function visitTabs(page, name, tabs) {
   await checkYearStatsAndMonths(ctx, base + "merchant/", "merchant");
   await checkTargetPrice(ctx, base + "merchant/");
   await m.page.goto(base + "merchant/", { waitUntil: "networkidle" });
-  await visitTabs(m.page, "merchant", ["compare", "weather", "market"]);
+  await visitTabs(m.page, "merchant", ["weather", "market", "pick"]);
   const lsAll = await m.page.evaluate(() => Object.keys(localStorage));
   const added = lsAll.filter((k) => !lsFarmer.includes(k));
   check(added.length > 0 && added.every((k) => k.startsWith("jb_")), `merchant 只寫 jb_ 設定（${added.join(",")}）`);
   check(lsFarmer.every((k) => lsAll.includes(k)), "merchant 沒有刪掉務農的設定");
   check(m.errors.length === 0, `merchant 沒有 JS 錯誤${m.errors.length ? "：" + m.errors.slice(0, 3).join(" | ") : ""}`);
+  }
 
   await browser.close();
   srv.close();

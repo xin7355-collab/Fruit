@@ -8,580 +8,430 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
 <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#1C130F" />
+<meta name="theme-color" content="#EAEEE8" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="精準進貨" />
 <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 <style>
-  :root{ font-size:19px; }
-  :root[data-fs="s"]{ font-size:16px; } :root[data-fs="m"]{ font-size:19px; }
-  :root[data-fs="l"]{ font-size:23px; } :root[data-fs="xl"]{ font-size:28px; }
+  /* 字級：小＝16px（預設）。新畫面的字本來就大，選「大／特大」時用 min(rem, vw) 封頂，價格和按鈕才不會被擠出畫面 */
+  :root{font-size:16px;}
+  :root[data-fs="m"]{font-size:19px;} :root[data-fs="l"]{font-size:23px;} :root[data-fs="xl"]{font-size:28px;}
   :root{
-    /* 精準進貨（商人版）水果配色：芒果橘主色＋深暖底，與精準務農綠色系做區別；
-       漲跌沿用 西瓜紅(貴)/奇異果綠(便宜)/香蕉黃(持平) 水果語意色 */
-    --bg:#1C130F; --panel:#271A13; --panel2:#33241A; --line:#45321F;
-    --leaf:#FF9A2E; --leaf-dim:#B86718; --paper:#F6ECE0; --muted:#B39C86;
-    --g:#7CC24A; --y:#F2B705; --o:#E8862E; --r:#E4572E; --cool:#5FB4D6;
-    --radius:16px;
+    /* 「市場價格牌」淺色（2026-12-24）：在市場大太陽下，深底淺字看不清楚。變數名沿用舊的：
+       paper＝字、leaf＝強調底色（配白字）、panel＝白卡、panel2＝卡片裡的淺底 */
+    --bg:#EAEEE8; --panel:#FFFFFF; --panel2:#F2F5F0; --line:#CBD3CA; --hair:#DDE3DB;
+    --leaf:#16201B; --leaf-dim:#46524A; --paper:#16201B; --muted:#46524A; --tag:#FFD23F;
+    --g:#0B5F35; --y:#7A4E00; --r:#A8201A; --cool:#1F5E78;
+    --radius:16px; --btm:env(safe-area-inset-bottom);
   }
   *{box-sizing:border-box;}
-  html,body{margin:0;background:var(--bg);color:var(--paper);
-    font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
-    -webkit-font-smoothing:antialiased;line-height:1.5;}
+  html{overflow-x:clip;}   /* 保險：任何元素超寬都不讓整頁變寬（整頁一變寬，彈窗右上的 ✕ 就跑到畫面外按不到） */
+  html, body{margin:0;background:var(--bg);color:var(--paper);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.45;-webkit-text-size-adjust:100%;}
+  /* 舊的主畫面捷徑可能還是「白色狀態列字」：把瀏海那條塗深，時間和電量才看得到 */
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--leaf);z-index:40;}
   .mono{font-variant-numeric:tabular-nums;}
-  button{font-family:inherit;cursor:pointer;}
-  input,select{font-family:inherit;}
-  :focus-visible{outline:3px solid var(--leaf);outline-offset:2px;}
+  button{font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation;}   /* 連按 ＋ − 時不要觸發雙擊放大 */
+  input, select{font-family:inherit;}
+  [hidden]{display:none!important;}
+  :focus-visible{outline:3px solid #1B5E9E;outline-offset:2px;}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
-  .wrap{max-width:760px;margin:0 auto;
-    padding:0 calc(0.8rem + env(safe-area-inset-right)) 3rem calc(0.8rem + env(safe-area-inset-left));}
-
-  header{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;padding-bottom:0.7rem;border-bottom:1px solid var(--line);}
-  header h1{font-size:1.6rem;font-weight:900;margin:0;letter-spacing:3px;line-height:1.1;
-    background:linear-gradient(96deg,#FFC24A 0%,#FF9A2E 32%,#FF6F3C 66%,#FFC24A 100%);background-size:220% 100%;
-    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
-    filter:drop-shadow(0 1px 6px rgba(255,154,46,.5));animation:hsheen 7s linear infinite;}
-  @keyframes hsheen{to{background-position:220% 0;}}
-  .gear{background:var(--panel2);border:1px solid var(--line);color:var(--paper);
-    width:2.4rem;height:2.4rem;border-radius:50%;font-size:1.2rem;display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
-  .hgroup{margin-left:auto;display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;justify-content:flex-end;}
-  .upd{font-size:0.72rem;color:var(--muted);white-space:nowrap;}
-  /* 頂列（實際資料/更新/⚙️）置頂：固定於最上、背景延伸進瀏海(安全區)，內容往下滑動不會蓋過它 */
-  header.slim{position:sticky;top:0;z-index:30;background:var(--bg);flex-wrap:nowrap;justify-content:flex-start;
-    margin:0 calc(-0.8rem - env(safe-area-inset-right)) 0 calc(-0.8rem - env(safe-area-inset-left));
-    padding:calc(env(safe-area-inset-top) + 0.5rem) calc(0.8rem + env(safe-area-inset-right)) 0.55rem calc(0.8rem + env(safe-area-inset-left));
-    gap:0.5rem;}
-  header.slim .gear{margin-left:auto;}
-  .navback{flex:0 0 auto;width:2.4rem;height:2.4rem;margin-left:-0.3rem;border-radius:50%;border:1px solid var(--line);background:var(--panel2);
-    color:var(--paper);font-size:1.7rem;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;padding:0 0 0.2rem;}
-  .navback[hidden]{display:none;}
-  .hright{display:flex;align-items:center;gap:0.5rem;flex:0 0 auto;}
-  .badge{padding:0.15rem 0.55rem;border-radius:999px;font-size:0.7rem;font-weight:700;border:1px solid var(--line);white-space:nowrap;}
-  .badge.demo{color:var(--y);border-color:#5a4d13;background:#231d07;}
-  .badge.live{color:#FFC069;border-color:#6E4A18;background:#2A1B0A;}
-
-  .tabs{display:flex;gap:0.4rem;margin:0.9rem 0;}
-  .tab{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);
-    padding:0.65rem 0.3rem;border-radius:999px;font-size:0.95rem;font-weight:800;}
-  .tab.on{color:var(--bg);background:var(--leaf);border-color:var(--leaf);}
+  .wrap{max-width:760px;margin:0 auto;padding:0 calc(12px + env(safe-area-inset-right)) calc(100px + var(--btm)) calc(12px + env(safe-area-inset-left));}
   .view{display:none;} .view.on{display:block;}
-
-  /* 行情 */
-  .mkt-label{font-size:0.8rem;color:var(--muted);margin:0.2rem 0 0.6rem;}
-  .mkt-label b{color:var(--paper);}
-  .board{display:flex;flex-direction:column;gap:0.55rem;}
-  .prow{display:flex;align-items:center;gap:0.7rem;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);
-    border-radius:var(--radius);padding:0.8rem 0.9rem;text-align:left;color:inherit;width:100%;}
-  .prow.on{box-shadow:inset 4px 0 0 var(--leaf);background:var(--panel2);}
-  .prow .dot{width:0.7rem;height:0.7rem;border-radius:50%;flex:0 0 auto;}
-  .prow .dot.up{background:var(--r);} .prow .dot.dn{background:var(--g);} .prow .dot.mid{background:var(--y);}
-  .prow .nm{font-size:1.1rem;font-weight:800;}
-  .prow .px{margin-left:auto;text-align:right;white-space:nowrap;}
-  .prow .px .v{font-size:1.5rem;font-weight:900;}
-  .prow .px .u{font-size:0.68rem;color:var(--muted);}
-  .prow .chev{color:var(--muted);font-size:1rem;flex:0 0 auto;}
-  .tag{font-size:0.72rem;font-weight:800;padding:0.18rem 0.55rem;border-radius:999px;white-space:nowrap;
-    border:1px solid transparent;display:inline-flex;align-items:center;gap:0.3rem;}
-  .tag::before{content:"";width:0.42rem;height:0.42rem;border-radius:50%;background:currentColor;flex:0 0 auto;}
-  .tag.up{color:#F0906B;background:rgba(228,87,46,.15);border-color:rgba(228,87,46,.38);}
-  .tag.dn{color:#83CE7E;background:rgba(95,184,90,.15);border-color:rgba(95,184,90,.38);}
-  .tag.mid{color:#EBC44E;background:rgba(242,183,5,.14);border-color:rgba(242,183,5,.34);}
-  .empty{background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);padding:1.2rem;text-align:center;color:var(--muted);font-size:0.9rem;}
+  /* 頁首：標題＋這一頁用得到的按鈕（data-page 決定） */
+  header.slim{position:sticky;top:0;z-index:30;background:var(--bg);display:flex;align-items:center;gap:8px;margin:0 -12px;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;}
+  .pg{flex:1 1 auto;min-width:0;}
+  .pg-t{margin:0;font-size:min(2rem,8.6vw);font-weight:900;line-height:1.15;white-space:nowrap;}
+  .pg-t.x1{font-size:min(1.6rem,6.6vw);} .pg-t.x2{font-size:min(1.3rem,5.4vw);}
+  .pg-s{display:block;font-size:min(1.05rem,4.6vw);color:var(--muted);line-height:1.2;}
+  .pg-s:empty{display:none;}
+  .gear, .navback{flex:0 0 auto;width:54px;height:54px;border:0;border-radius:14px;background:var(--panel);color:var(--paper);display:flex;align-items:center;justify-content:center;padding:0;}
+  .hbtn, .mktsel{flex:0 0 auto;min-height:54px;padding:0 14px;border:2px solid var(--paper);border-radius:14px;background-color:var(--panel);color:var(--paper);font-size:min(1.2rem,5.2vw);font-weight:700;}
+  .mktsel{appearance:none;-webkit-appearance:none;max-width:44vw;padding-right:34px;text-overflow:ellipsis;
+    background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" fill="none" stroke="%2316201B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');background-repeat:no-repeat;background-position:right 11px center;}
+  :root:not([data-page="home"]) .mktsel, :root:not([data-page="home"]) .gear{display:none;}
+  :root:not([data-page="price"]):not([data-page="trend"]) .hbtn{display:none;}
+  /* 底部選單：三個大字。挑貨頁換成「打字找／選好了」；價格頁、走勢、比價只要左上角 ‹，不放選單 */
+  .tabs, .pickbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:6px;max-width:760px;margin:0 auto;padding:8px 12px calc(10px + var(--btm));background:var(--panel);border-top:2px solid var(--line);}
+  .tab{position:relative;flex:1;min-height:58px;border:0;border-radius:14px;background:none;font-size:min(1.3rem,5.6vw);font-weight:700;}
+  .tab.on{background:var(--leaf);color:#FFFFFF;font-weight:900;}
+  .tab.dot::after{content:"";position:absolute;top:8px;right:16%;width:11px;height:11px;border-radius:50%;background:#D92D20;box-shadow:0 0 0 2px var(--panel);}
+  .rdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#D92D20;flex:0 0 auto;}
+  :root:not([data-page="home"]):not([data-page="weather"]) .tabs{display:none;}
+  :root:not([data-page="pick"]) .pickbar{display:none;}
+  .pickbar .linebtn{flex:1;} .pickbar .bigbtn{flex:1.6;}
+  .linebtn, .bigbtn, .darkbtn{min-height:60px;border-radius:16px;padding:6px 10px;display:flex;align-items:center;justify-content:center;font-size:min(1.3rem,5.6vw);font-weight:700;color:var(--paper);text-decoration:none;}
+  .linebtn{border:2px solid var(--paper);background:var(--panel);}
+  .bigbtn{border:0;background:var(--tag);font-weight:900;}
+  .darkbtn{border:0;background:var(--leaf);color:#FFFFFF;font-weight:900;width:100%;}
+  .linebtn.wide{width:100%;margin:10px 0;}
+  .two{display:flex;gap:8px;margin-top:10px;} .two .linebtn{flex:1;}
+  /* 我的貨 */
+  .dayline{margin:2px 4px 12px;font-size:1.12rem;} .dayline strong{font-weight:900;}
+  .dayline.old{margin:2px 0 12px;padding:10px 14px;border-radius:14px;background:#FFF3C4;border:2px solid #D9A400;}
+  .demobar, .closedbar{margin:0 0 10px;padding:10px 14px;border-radius:14px;font-size:1.12rem;background:#FFF3C4;border:2px solid #D9A400;}
+  .demobar{background:#FBE3E0;border-color:var(--r);}
+  .row{width:100%;min-height:88px;margin-bottom:8px;padding:10px 14px;border:0;border-radius:16px;background:var(--panel);display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;}
+  .row:active, .tile:active{background:var(--line);}
+  .r-l{display:flex;flex-direction:column;gap:2px;min-width:0;} .r-r{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto;}
+  .r-nm{font-size:min(1.75rem,8vw);font-weight:900;line-height:1.2;overflow-wrap:anywhere;}
+  .r-nm.x1{font-size:min(1.45rem,6.6vw);} .r-nm.x2{font-size:min(1.2rem,5.6vw);}
+  .r-sub{font-size:min(1.12rem,5vw);color:var(--muted);}
+  .r-hit{align-self:flex-start;font-size:min(1.05rem,4.6vw);font-weight:700;background:var(--tag);border-radius:8px;padding:1px 8px;}
+  .r-px{font-size:min(2.35rem,11vw);font-weight:900;line-height:1.05;}
+  .wk{font-size:min(1.06rem,4.5vw);font-weight:700;white-space:nowrap;} .wk.up{color:var(--r);} .wk.dn{color:var(--g);} .wk.mid{color:var(--muted);}
+  #goPick{width:100%;margin-top:4px;}
+  /* 全部（挑貨） */
+  .picktop{position:sticky;top:var(--topbar-h,0);z-index:6;background:var(--bg);padding-bottom:6px;}
+  .catbar{display:flex;gap:8px;}
+  .catbar button{flex:1;min-height:56px;border:2px solid var(--paper);border-radius:14px;background:var(--panel);font-size:min(1.4rem,6vw);font-weight:900;}
+  .catbar button.on{background:var(--leaf);color:#FFFFFF;}
+  .cropsearch{width:100%;min-height:58px;padding:0 16px;border:2px solid var(--paper);border-radius:14px;background:var(--panel);color:var(--paper);font-size:1.25rem;}
+  .cropsearch::placeholder{color:var(--muted);}
+  .pickhint{margin:4px 4px 8px;font-size:1.12rem;}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+  :root[data-fs="l"] .tiles, :root[data-fs="xl"] .tiles{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .tile{position:relative;min-height:92px;padding:8px 2px;border:0;border-radius:16px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;}
+  .t-nm{font-size:min(1.5rem,7.4vw);font-weight:900;line-height:1.15;overflow-wrap:anywhere;} .t-nm.x1{font-size:min(1.2rem,5.6vw);} .t-nm.x2{font-size:min(1.06rem,4.8vw);}
+  .t-px{font-size:min(1.12rem,5vw);}
+  .tile.on{background:var(--leaf);color:#FFFFFF;}
+  .tile.on::after{content:"✓";position:absolute;top:4px;right:9px;font-size:20px;font-weight:900;color:var(--tag);}
+  /* 價格頁：iPhone 一個畫面看完（批發價＋四個算好的價＋兩顆按鈕） */
+  .vars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+  .vars button{min-height:60px;padding:6px 12px;border:0;border-radius:14px;background:var(--panel);display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;}
+  .vars button.on{background:var(--leaf);color:#FFFFFF;}
+  .v-n{font-size:min(1.3rem,5.6vw);font-weight:900;line-height:1.15;overflow-wrap:anywhere;} .v-n.x1{font-size:min(1.12rem,4.8vw);} .v-n.x2{font-size:min(1rem,4.4vw);}
+  .v-p{font-size:min(1.2rem,5vw);font-weight:700;} .vars .v-more{justify-content:center;font-size:min(1.15rem,5vw);font-weight:700;background:none;border:2px solid var(--muted);}
+  .tagcard{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:12px 16px;border-radius:16px;background:var(--tag);}
+  .g-t{display:block;font-size:min(1.25rem,5.4vw);font-weight:900;} .g-d{display:block;font-size:min(1.12rem,4.8vw);}
+  .g-p{font-size:min(1.2rem,5vw);font-weight:700;white-space:nowrap;} .g-p .mono{font-size:min(3.4rem,14.5vw);font-weight:900;line-height:1;}
+  .calc{margin-top:8px;padding:2px 16px;border-radius:16px;background:var(--panel);}
+  .c-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px solid var(--hair);} .c-row:last-child{border-bottom:0;}
+  .c-t{display:block;font-size:min(1.25rem,5.3vw);font-weight:900;line-height:1.3;} .c-d{display:block;font-size:min(1.05rem,4.4vw);color:var(--muted);line-height:1.3;}
+  .c-v{font-size:min(1.75rem,7.2vw);font-weight:900;white-space:nowrap;}
+  .fees{margin-top:8px;padding:14px 16px;border-radius:16px;background:var(--panel);display:flex;flex-direction:column;gap:10px;}
+  .step{display:flex;align-items:center;gap:8px;} .s-l{flex:1;font-size:min(1.2rem,5vw);font-weight:700;} .s-v{width:min(5rem,19vw);text-align:center;font-size:min(1.35rem,5.6vw);font-weight:900;white-space:nowrap;}
+  .step button{flex:0 0 auto;width:56px;height:56px;border:2px solid var(--paper);border-radius:14px;background:var(--panel);font-size:30px;font-weight:900;line-height:1;padding:0;}
+  .f-n{margin:0;font-size:1.05rem;color:var(--muted);}
+  /* 看走勢 */
+  .q-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;} .q-wk{font-size:1.05rem;margin-top:4px;} .q-old{color:var(--y);font-weight:700;font-size:1.05rem;}
+  .price .v{font-size:min(2.3rem,11vw);font-weight:900;line-height:1;} .price .u{font-size:1.05rem;color:var(--muted);} .cap{font-size:1rem;color:var(--muted);}
+  details.more, .offer, .tgtbox{margin:8px 0;padding:0 16px;border-radius:16px;background:var(--panel);font-size:1.05rem;}
+  details.more>summary, .offer>summary, .tgtbox>summary{cursor:pointer;min-height:58px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;list-style:none;font-size:min(1.2rem,5.2vw);font-weight:700;overflow-wrap:anywhere;}
+  details.more>summary::-webkit-details-marker, .offer>summary::-webkit-details-marker, .tgtbox>summary::-webkit-details-marker{display:none;}
+  details.more>summary::after, .offer>summary::after, .tgtbox>summary::after{content:"＋";margin-left:auto;font-weight:900;} details.more[open]>summary::after, .offer[open]>summary::after, .tgtbox[open]>summary::after{content:"−";}
+  details[open].more, details[open].offer, details[open].tgtbox{padding-bottom:14px;}
+  .more p{margin:0 0 8px;} #pickRest{background:none;padding:0 2px;}
+  .mkt-label{font-size:1rem;color:var(--muted);margin:0.2rem 0 0.6rem;}
+  .empty{background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);padding:1.2rem;text-align:center;color:var(--muted);font-size:1rem;}
   /* 跨市場比價 */
   .cmprow{display:flex;align-items:center;gap:0.6rem;width:100%;text-align:left;color:var(--paper);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:0.75rem 0.9rem;margin-top:0.5rem;}
   .cmprow:active{background:var(--panel2);}
   .cmprow .chev{color:var(--muted);font-size:1.3rem;flex:0 0 auto;}
   .cmprow.cheap{border-color:var(--leaf-dim);background:var(--panel2);}
-.cmprow.old{opacity:.6;}
-.cmprow .best.oldtag{background:var(--line);color:var(--paper);}
+  .cmprow.old{opacity:.6;}
+  .cmprow .best.oldtag{background:var(--line);color:var(--paper);}
   .cmprow .rk{width:1.4rem;text-align:center;color:var(--muted);font-weight:800;flex:0 0 auto;}
-  .cmprow .mk{font-weight:800;font-size:1.05rem;} .cmprow .mk small{color:var(--muted);font-weight:400;font-size:.68rem;display:block;}
-  .cmprow .pv{margin-left:auto;font-size:1.35rem;font-weight:900;} .cmprow .pu{font-size:.65rem;color:var(--muted);}
-  .cmprow .best{font-size:.68rem;font-weight:800;color:#0e1a08;background:var(--g);padding:.12rem .5rem;border-radius:999px;flex:0 0 auto;}
-
-  /* 股票式查價卡 */
-  .quote{margin-top:0.9rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;
-    transition:transform .32s cubic-bezier(.34,1.32,.64,1),opacity .24s;will-change:transform;}
-  .quote .grab{width:2.6rem;height:0.28rem;border-radius:999px;background:var(--line);margin:-0.3rem auto 0.5rem;}
-  /* 收合後的迷你查價條（可點開） */
-  .qmini{margin-top:0.9rem;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-    padding:0.7rem 1rem;display:flex;align-items:baseline;gap:0.35rem 0.5rem;flex-wrap:wrap;cursor:pointer;
-    transition:transform .32s cubic-bezier(.34,1.32,.64,1),opacity .24s;will-change:transform;}
-  .qmini .mnm{font-weight:900;font-size:1.15rem;white-space:nowrap;} .qmini .mpx{font-size:1.5rem;font-weight:900;white-space:nowrap;}
-  .qmini .mpx.up{color:var(--r);} .qmini .mpx.dn{color:var(--g);} .qmini .mpx.mid{color:var(--paper);}
-  .qmini .mu{font-size:0.7rem;color:var(--muted);} .qmini .mchg{font-size:0.85rem;font-weight:800;white-space:nowrap;}
-  .qmini .mchg.up{color:var(--r);} .qmini .mchg.dn{color:var(--g);} .qmini .mchg.mid{color:var(--y);}
-  .qmini .mhint{margin-left:auto;font-size:0.8rem;color:var(--leaf);white-space:nowrap;flex:0 0 auto;}
-  .quote h3{margin:0;font-size:1.3rem;font-weight:900;display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;}
-  .quote .mktbadge{margin-left:auto;font-size:1.1rem;font-weight:900;color:var(--bg);background:var(--leaf);
-    padding:0.25rem 0.8rem;border-radius:999px;white-space:nowrap;}
-  .quote .price{display:flex;align-items:baseline;gap:0.5rem;margin-top:0.3rem;flex-wrap:wrap;}
-  .quote .price .v{font-size:2.4rem;font-weight:900;line-height:1;}
-  .quote .price .v.up{color:var(--r);} .quote .price .v.dn{color:var(--g);} .quote .price .v.mid{color:var(--paper);}
-  .quote .price .u{font-size:0.75rem;color:var(--muted);}
-  .quote .chg{font-size:0.95rem;font-weight:800;}
-  .quote .chg.up{color:var(--r);} .quote .chg.dn{color:var(--g);} .quote .chg.mid{color:var(--y);}
-  .quote .ohlc{display:flex;flex-wrap:wrap;gap:0.4rem 1.2rem;margin-top:0.6rem;font-size:0.82rem;color:var(--muted);}
-  .quote .ohlc b{color:var(--paper);font-weight:800;}
-  .qchart{margin-top:0.6rem;position:relative;} .qchart svg{width:100%;height:7.5rem;display:block;touch-action:none;}
-  .qchart .cap{font-size:0.7rem;color:var(--muted);margin-top:0.25rem;}
+  .cmprow .mk{font-weight:800;font-size:1.05rem;}
+  .cmprow .mk small{color:var(--muted);font-weight:400;font-size:0.88rem;display:block;}
+  .cmprow .pv{margin-left:auto;font-size:1.35rem;font-weight:900;}
+  .cmprow .pu{white-space:nowrap;font-size:0.88rem;color:var(--muted);}
+  .cmprow .best{font-size:0.88rem;font-weight:800;color:#FFFFFF;background:var(--g);padding:.12rem .5rem;border-radius:999px;flex:0 0 auto;}
+  .quote{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem; }
+  .qchart{margin-top:0.6rem;position:relative;}
+  .qchart svg{width:100%;height:7.5rem;display:block;touch-action:none;}
   /* 查價線標籤（右側價格、底部日期），用 HTML 疊在圖上避免 SVG 拉伸變形 */
-  .axlabel{position:absolute;font-size:0.72rem;font-weight:800;padding:0.05rem 0.35rem;border-radius:6px;
-    pointer-events:none;white-space:nowrap;z-index:2;display:none;}
-  .axlabel.px{background:var(--paper);color:#1C130F;right:2px;transform:translateY(-50%);}
+  .axlabel{position:absolute;font-size:0.92rem;font-weight:800;padding:0.05rem 0.35rem;border-radius:6px; pointer-events:none;white-space:nowrap;z-index:2;display:none;}
+  .axlabel.px{background:var(--paper);color:#FFFFFF;right:2px;transform:translateY(-50%);}
   .axlabel.dt{background:var(--panel2);color:var(--paper);border:1px solid var(--line);bottom:0;transform:translateX(-50%);}
   /* Y 軸最高/最低價刻度（隨公斤/台斤切換），常顯 */
-  .axlabel.axmax,.axlabel.axmin{display:block;background:rgba(18,22,14,.7);color:var(--muted);font-weight:700;font-size:0.66rem;right:2px;}
-  .axlabel.axmax{top:2px;} .axlabel.axmin{bottom:2px;}
+  .axlabel.axmax, .axlabel.axmin{display:block;background:rgba(255,255,255,.85);color:var(--muted);font-weight:700;font-size:0.88rem;right:2px;}
+  .axlabel.axmax{top:2px;}
+  .axlabel.axmin{bottom:2px;}
   .tfrow{display:flex;gap:0.35rem;margin-top:0.6rem;}
-  .tfrow button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:0.35rem 0.8rem;border-radius:8px;font-weight:800;font-size:0.85rem;}
-  .tfrow button.on{background:var(--leaf);color:var(--bg);border-color:var(--leaf);}
-  .qtip{font-size:0.82rem;color:var(--paper);margin-top:0.45rem;min-height:1.3rem;
-    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0.4rem 0.6rem;}
-  .qtip b{color:var(--leaf);} .qtip .ev{color:var(--cool);font-weight:700;}
-  /* 分類（蔬菜/水果）切換：在品項清單正上方、與凍結查價卡同區 */
-  .catbar{display:flex;gap:0.5rem;margin:0.7rem 0 0.6rem;}
-  .catbar button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:0.65rem;border-radius:12px;font-weight:900;font-size:1.15rem;}
-  .catbar button.on{background:var(--leaf);color:var(--bg);border-color:var(--leaf);}
-  .mkt-top{position:sticky;top:0;z-index:6;background:var(--bg);padding-top:0.2rem;margin-bottom:0.5rem;border-bottom:1px solid var(--line);}
+  .tfrow button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:0.35rem 0.8rem;border-radius:8px;font-weight:800;font-size:1rem;}
+  .tfrow button.on{background:var(--leaf);color:#FFFFFF;border-color:var(--leaf);}
+  .qtip{font-size:1rem;color:var(--paper);margin-top:0.45rem;min-height:1.3rem; background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0.4rem 0.6rem;}
+  .qtip b{color:var(--leaf);}
+  .qtip .ev{color:var(--cool);font-weight:700;}
   /* 圖表自動事件註記（為什麼暴漲/暴跌） */
   .annos{margin-top:0.5rem;display:flex;flex-direction:column;gap:0.3rem;}
-  .annohd{font-size:0.75rem;color:var(--muted);font-weight:800;margin-bottom:0.1rem;}
-  .anno{display:flex;align-items:center;gap:0.45rem;font-size:0.82rem;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0.35rem 0.55rem;}
-  .anno .ae{font-size:1.05rem;flex:0 0 auto;} .anno .ad{color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto;}
-  .anno .al{font-weight:700;} .anno .ap{margin-left:auto;font-weight:900;flex:0 0 auto;}
-  .anno .ap.up{color:var(--r);} .anno .ap.dn{color:var(--g);}
-  .tag.season{color:#8FC7BD;background:rgba(111,176,166,.14);border-color:rgba(111,176,166,.34);font-size:0.68rem;}
-  .tag.season::before{display:none;}   /* 非當季為描述性標籤、字較長，省去圓點以單行呈現 */
-
-  /* === 行情看板 v1.2：大卡列表 + 點進去的詳細頁 === */
-  .boardtop{position:sticky;top:var(--topbar-h,0);z-index:6;background:var(--bg);padding:0.2rem 0 0.6rem;
-    display:flex;flex-direction:column;gap:0.5rem;margin-bottom:0.7rem;}
-  .boardtop .catbar{margin:0;}
-  .mktrow{display:flex;align-items:center;gap:0.6rem;}
-  .mktlabel{font-size:0.95rem;color:var(--muted);font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:0.35rem;}
-  .mktlabel b{color:var(--leaf);font-weight:900;}
-  .mktselwrap{display:inline-flex;}
-  .mktsel{appearance:none;-webkit-appearance:none;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
-    color:var(--leaf);font-weight:900;font-size:0.95rem;font-family:inherit;line-height:1.1;
-    padding:0.28rem 1.55rem 0.28rem 0.65rem;max-width:8.5rem;
-    background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12"><path d="M2 4.2l4 4 4-4" fill="none" stroke="%23FF9A2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-    background-repeat:no-repeat;background-position:right 0.55rem center;}
-  .mktsel:focus{outline:none;border-color:var(--leaf-dim);}
-  .unitbar{margin-left:auto;flex:0 0 auto;}
-  .searchrow{display:flex;position:relative;}
-  .cropsearch{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--paper);
-    padding:0.55rem 0.8rem;border-radius:999px;font-size:0.95rem;font-family:inherit;-webkit-appearance:none;}
-  .cropsearch::placeholder{color:var(--muted);}
-  .cropsearch:focus{outline:none;border-color:var(--leaf-dim);}
-  /* 搜尋下拉建議 */
-  .cropsug{position:absolute;top:calc(100% + 0.3rem);left:0;right:0;z-index:20;max-height:16rem;overflow-y:auto;
-    background:var(--panel);border:1px solid var(--leaf-dim);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:0.3rem;}
-  .cropsug button{display:flex;align-items:center;gap:0.5rem;width:100%;text-align:left;background:transparent;border:0;
-    color:var(--paper);padding:0.6rem 0.7rem;border-radius:10px;font-size:1.05rem;font-weight:800;}
-  .cropsug button:active,.cropsug button.on{background:var(--panel2);}
-  .cropsug .sg-cat{margin-left:auto;font-size:0.68rem;font-weight:700;color:var(--muted);}
-  .cropsug .sg-hit{color:var(--leaf);}
-  .searchhint{font-size:0.8rem;color:var(--muted);padding:0.1rem 0.2rem 0.5rem;}
-  .unitseg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px;flex:0 0 auto;}
-  .unitseg button{background:transparent;border:0;color:var(--muted);padding:0.42rem 0.9rem;border-radius:999px;font-weight:800;font-size:0.9rem;}
-  .unitseg button.on{background:var(--leaf);color:var(--bg);}
-  /* 品項卡：左（名稱→單品項說明／多品項展開）｜右（價格→K線走勢） */
-  .mcard{display:flex;flex-wrap:wrap;align-items:stretch;width:100%;color:var(--paper);
-    background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:0.6rem;overflow:hidden;}
-  .mc-left{flex:1;min-width:0;text-align:left;background:transparent;border:0;color:inherit;
-    padding:0.85rem 0.7rem 0.85rem 1rem;display:flex;flex-direction:column;justify-content:center;gap:0.4rem;}
-  .mc-left:active{background:var(--panel2);}
-  .mc-right{flex:0 0 auto;min-width:7rem;background:transparent;border:0;border-left:1px solid var(--line);color:inherit;
-    padding:0.7rem 0.9rem;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0.15rem;}
-  .mc-right:active{background:var(--panel2);}
-  .mc-right.nolink{pointer-events:none;}
-  .mc-nm{font-size:1.45rem;font-weight:900;letter-spacing:1px;line-height:1.15;}
-  .mc-sub{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;}
-  .mc-vhint{display:inline-block;white-space:nowrap;font-size:0.66rem;font-weight:700;color:var(--bg);background:var(--cool);border-radius:999px;padding:0.05rem 0.45rem;}
-  .mc-vrow{line-height:1;}   /* 「N 品種」自己一行：放在名稱後面字大時會被拆成「4 品／種」 */
+  .anno{display:flex;align-items:center;gap:0.45rem;font-size:1rem;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0.35rem 0.55rem;}
+  .anno .ae{font-size:1.05rem;flex:0 0 auto;}
+  .anno .ad{color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto;}
+  .anno .al{font-weight:700;}
+  .anno .ap{margin-left:auto;font-weight:900;flex:0 0 auto;}
+  .anno .ap.up{color:var(--r);}
+  .anno .ap.dn{color:var(--g);}
+  #cmpCat{margin-bottom:8px;}
+  /* 比價的搜尋下拉建議 */
+  .cropsug{position:absolute;top:calc(100% + 0.3rem);left:0;right:0;z-index:20;max-height:16rem;overflow-y:auto; background:var(--panel);border:1px solid var(--leaf-dim);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:0.3rem;}
+  .cropsug button{display:flex;align-items:center;gap:0.5rem;width:100%;text-align:left;background:transparent;border:0; color:var(--paper);padding:0.6rem 0.7rem;border-radius:10px;font-size:1.05rem;font-weight:800;}
+  .cropsug button:active, .cropsug button.on{background:var(--panel2);}
+  .cropsug .sg-cat{margin-left:auto;font-size:0.88rem;font-weight:700;color:var(--muted);}
   /* 果級價格帶：大果(上價)／一般(中價)／小果(下價) */
   .gband{display:flex;align-items:center;gap:0.3rem;flex-wrap:wrap;margin-top:0.3rem;}
-  .gband .gb{display:flex;align-items:baseline;gap:0.2rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0.06rem 0.42rem;font-size:0.72rem;}
-  .gband .gb i{font-style:normal;color:var(--muted);font-size:0.64rem;}
+  .gband .gb{display:flex;align-items:baseline;gap:0.2rem;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0.06rem 0.42rem;font-size:0.92rem;}
+  .gband .gb i{font-style:normal;color:var(--muted);font-size:0.88rem;}
   .gband .gb b{font-weight:800;color:var(--paper);}
-  .gband .gb.hi b{color:var(--r);} .gband .gb.lo b{color:var(--g);}
-  .gband .gb-u{font-size:0.58rem;color:var(--muted);}
-  .mcard .gband{flex:0 0 100%;margin:0;padding:0.5rem 1rem;border-top:1px solid var(--line);background:var(--panel2);}
-  .gnote{font-size:0.66rem;color:var(--muted);line-height:1.55;margin-top:0.35rem;}
-  .mc-exp{font-size:0.82rem;font-weight:800;color:var(--leaf);white-space:nowrap;}
-  .mc-info{font-size:0.8rem;font-weight:700;color:var(--muted);white-space:nowrap;}
-  .mc-px{display:flex;align-items:baseline;gap:0.12rem;white-space:nowrap;}
-  .mc-v{font-size:1.7rem;font-weight:900;} .mc-u{font-size:0.62rem;color:var(--muted);}
-  .mc-meta{display:flex;align-items:center;gap:0.4rem;}
-  .mc-chg{font-size:0.92rem;font-weight:800;white-space:nowrap;}
-  .mc-chg.up{color:var(--r);} .mc-chg.dn{color:var(--g);} .mc-chg.mid{color:var(--muted);}
-  .mc-mv{font-size:0.66rem;font-weight:800;color:var(--muted);line-height:1.2;}
-  .alias{font-size:0.62em;font-weight:700;color:var(--muted);margin-left:0.1em;letter-spacing:0;}
-  .mc-none{color:var(--muted);font-size:0.9rem;line-height:1.2;}
-  .mcard .tag{white-space:nowrap;}
-  /* 展開多品種：每個品種各自一張卡（同看板卡片樣式）；左側綠色直條表示同屬一個母作物群組 */
-  .vgroup{margin:-0.1rem 0 0.7rem;padding-left:0.7rem;border-left:3px solid var(--leaf-dim);
-    display:flex;flex-direction:column;gap:0.5rem;}
-  .vgroup .mcard{margin-bottom:0;}
-  .mc-child .mc-nm{font-size:1.2rem;letter-spacing:0.5px;}
-  /* 天氣分頁 */
+  .gnote{font-size:0.88rem;color:var(--muted);line-height:1.55;margin-top:0.35rem;}
   /* 標題和兩顆按鈕固定同一列（使用者要求）：按鈕字縮短、字級封頂；縣市名太長才用 … 截掉 */
   .wx-h{font-size:min(1.2rem,5.2vw);font-weight:900;margin:0;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .wx-hrow{display:flex;align-items:center;gap:0.4rem;flex-wrap:nowrap;margin:0.3rem 0 0.7rem;}
   .wx-hbtns{flex:0 0 auto;display:flex;gap:0.35rem;}
-  .wx-btn{background:var(--panel2);border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:0.35rem 0.6rem;
-    font-weight:800;font-size:min(0.85rem,3.6vw);white-space:nowrap;}
-  .wx-pick{margin:-0.2rem 0 0.7rem;} .wx-pick select{width:100%;font-size:16px;padding:0.55rem 0.7rem;border-radius:12px;
-    background:var(--panel2);border:1px solid var(--line);color:var(--paper);}
-  .wx-msg{font-size:0.85rem;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:0.55rem 0.7rem;margin:-0.2rem 0 0.7rem;line-height:1.5;}
-  .wx-foot{font-size:0.72rem;color:var(--muted);margin-top:0.9rem;line-height:1.6;}
+  .wx-btn{background:var(--panel2);border:1px solid var(--line);color:var(--paper);border-radius:999px;padding:0.35rem 0.6rem; font-weight:800;font-size:min(0.85rem,3.6vw);white-space:nowrap;}
+  .wx-pick{margin:-0.2rem 0 0.7rem;}
+  .wx-pick select{width:100%;font-size:16px;padding:0.55rem 0.7rem;border-radius:12px; background:var(--panel2);border:1px solid var(--line);color:var(--paper);}
+  .wx-msg{font-size:1rem;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px;padding:0.55rem 0.7rem;margin:-0.2rem 0 0.7rem;line-height:1.5;}
+  .wx-foot{font-size:0.92rem;color:var(--muted);margin-top:0.9rem;line-height:1.6;}
   /* 24 小時天氣（逐時段） */
   .wx24{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:0.9rem 0 0.7rem 1rem;margin-bottom:0.8rem;}
   .wx24-h{font-size:1.05rem;font-weight:900;margin:0 1rem 0.55rem 0;display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;}
-  .wx24-h small{font-size:0.7rem;font-weight:800;color:var(--bg);background:var(--leaf);padding:0.1rem 0.5rem;border-radius:999px;}
-  .wx24-hint{margin-left:auto;font-size:0.72rem;font-weight:700;color:var(--muted);}
+  .wx24-h small{font-size:0.92rem;font-weight:800;color:#FFFFFF;background:var(--leaf);padding:0.1rem 0.5rem;border-radius:999px;}
+  .wx24-hint{margin-left:auto;font-size:0.92rem;font-weight:700;color:var(--muted);}
   /* 左右滑動卡片：捲動吸附；最右邊露出半張＝提示還能滑；不顯示捲軸 */
-  .wxs{display:flex;gap:0.5rem;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;
-    padding:0.1rem 1rem 0.3rem 0;scrollbar-width:none;overscroll-behavior-x:contain;}
+  .wxs{display:flex;gap:0.5rem;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch; padding:0.1rem 1rem 0.3rem 0;scrollbar-width:none;overscroll-behavior-x:contain;}
   .wxs::-webkit-scrollbar{display:none;}
-  .wxc{flex:0 0 auto;width:min(5.6rem,26vw);scroll-snap-align:start;background:var(--panel2);border:1px solid var(--line);border-radius:14px;
-    padding:0.55rem 0.35rem;display:flex;flex-direction:column;align-items:center;gap:0.2rem;text-align:center;}
-  .wxc.wet{border-color:#7fc0ff;background:rgba(127,192,255,.10);}
-  .wxc-t{font-size:0.8rem;font-weight:800;color:var(--paper);line-height:1.2;}
-  .wxc-t small{display:block;font-size:0.66rem;font-weight:600;color:var(--muted);}
+  .wxc{flex:0 0 auto;width:min(5.6rem,26vw);scroll-snap-align:start;background:var(--panel2);border:1px solid var(--line);border-radius:14px; padding:0.55rem 0.35rem;display:flex;flex-direction:column;align-items:center;gap:0.2rem;text-align:center;}
+  .wxc.wet{border-color:#1B5E9E;background:rgba(127,192,255,.10);}
+  .wxc-t{font-size:1rem;font-weight:800;color:var(--paper);line-height:1.2;}
+  .wxc-t small{display:block;font-size:0.88rem;font-weight:600;color:var(--muted);}
   .wxc-e{font-size:1.55rem;line-height:1.15;}
   .wxc-tp{font-size:1.05rem;font-weight:900;}
-  .wxc-p{font-size:0.75rem;font-weight:800;color:var(--muted);white-space:nowrap;}
-  .wxc.wet .wxc-p{color:#7fc0ff;}
-  .wxc-wx{font-size:0.66rem;color:var(--muted);line-height:1.25;}
+  .wxc-p{font-size:0.92rem;font-weight:800;color:var(--muted);white-space:nowrap;}
+  .wxc.wet .wxc-p{color:#1B5E9E;}
+  .wxc-wx{font-size:0.88rem;color:var(--muted);line-height:1.25;}
   /* 天氣子分頁：近期天氣／颱風動態（有颱風亮紅點） */
   .wxtabs{display:flex;gap:0.4rem;margin:0 0 0.8rem;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0.25rem;}
-  .wxtabs button{flex:1;background:transparent;border:0;color:var(--muted);padding:0.5rem 0.4rem;border-radius:999px;
-    font-weight:800;font-size:min(0.95rem,4.2vw);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:0.3rem;}
-  .wxtabs button.on{background:var(--leaf);color:var(--bg);}
-  .rdot{display:inline-block;width:0.55rem;height:0.55rem;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--bg);flex:0 0 auto;}
-  .tab.dot{position:relative;}
-  .tab.dot::after{content:"";position:absolute;top:0.3rem;right:0.6rem;width:0.55rem;height:0.55rem;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--bg);}
-  /* 品項介紹彈窗 */
-  .cropinfo{align-items:center;}
-  .cisheet{background:var(--panel);border:1px solid var(--line);border-radius:20px;width:92%;max-width:380px;padding:1.4rem 1.2rem 1.6rem;text-align:center;position:relative;}
-  .cisheet .ciclose{position:absolute;top:0.7rem;right:0.8rem;}
-  .ciphoto{width:9rem;height:9rem;object-fit:cover;border-radius:16px;border:1px solid var(--line);}
-  .ciname{font-size:1.6rem;font-weight:900;letter-spacing:2px;margin:0.3rem 0 1rem;}
-  .citip-h{font-weight:900;color:var(--leaf);font-size:0.95rem;margin-bottom:0.4rem;}
-  .citip{font-size:1.02rem;line-height:1.7;color:var(--paper);text-align:left;margin:0;}
-  .cisearch{display:block;margin-top:1rem;text-align:center;background:var(--panel2);border:1px solid var(--leaf-dim);
-    color:var(--leaf);border-radius:12px;padding:0.6rem;font-weight:800;text-decoration:none;font-size:0.95rem;}
-  .cisearch:active{background:var(--leaf-dim);color:var(--bg);}
+  .wxtabs button{flex:1;background:transparent;border:0;color:var(--muted);padding:0.5rem 0.4rem;border-radius:999px; font-weight:800;font-size:min(0.95rem,4.2vw);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:0.3rem;}
+  .wxtabs button.on{background:var(--leaf);color:#FFFFFF;}
   .vsel{position:relative;display:inline-block;vertical-align:middle;}
-  .vsel select{-webkit-appearance:none;appearance:none;font:inherit;font-size:max(16px,0.9rem);font-weight:800;color:var(--bg);background:var(--cool);
-    border:0;border-radius:999px;padding:0.15rem 1.35rem 0.15rem 0.6rem;max-width:11em;text-overflow:ellipsis;}
-  .vsel::after{content:"▾";position:absolute;right:0.5rem;top:50%;transform:translateY(-52%);color:var(--bg);font-size:0.85rem;pointer-events:none;}
-  .quote h3 .vtag{font-size:0.9rem;font-weight:800;color:var(--bg);background:var(--cool);border-radius:999px;padding:0.1rem 0.55rem;}
-  .dtl-bar{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.6rem;}
-  .dtl-bar .unitseg{margin-left:auto;}
-  .dd-title{font-weight:900;font-size:1.05rem;margin:1.1rem 0 0.65rem;padding-left:0.6rem;border-left:4px solid var(--leaf);}
+  .vsel select{-webkit-appearance:none;appearance:none;font:inherit;font-size:max(16px,0.9rem);font-weight:800;color:#FFFFFF;background:var(--cool); border:0;border-radius:999px;padding:0.15rem 1.35rem 0.15rem 0.6rem;max-width:11em;text-overflow:ellipsis;}
+  .vsel::after{content:"▾";position:absolute;right:0.5rem;top:50%;transform:translateY(-52%);color:#FFFFFF;font-size:1rem;pointer-events:none;}
   .dcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0.7rem 0.85rem;margin-bottom:0.55rem;}
-  .dc-hd{font-size:0.76rem;color:var(--muted);margin-bottom:0.35rem;}
+  .dc-hd{font-size:0.92rem;color:var(--muted);margin-bottom:0.35rem;}
   .dc-main{display:flex;align-items:baseline;gap:0.4rem 0.9rem;flex-wrap:wrap;}
-  .dc-main .dc-avg{font-size:0.82rem;color:var(--muted);}
+  .dc-main .dc-avg{font-size:1rem;color:var(--muted);}
   .dc-main .dc-avg b{font-size:1.45rem;font-weight:900;margin-left:0.25rem;}
-  .dc-main .dc-avg b.up{color:var(--r);} .dc-main .dc-avg b.dn{color:var(--g);} .dc-main .dc-avg b.mid{color:var(--paper);}
-  .dc-main .dc-chg{font-weight:800;font-size:0.9rem;}
-  .dc-main .dc-chg.up{color:var(--r);} .dc-main .dc-chg.dn{color:var(--g);} .dc-main .dc-chg.mid{color:var(--muted);}
-  .dc-main .dc-qty{margin-left:auto;font-size:0.8rem;color:var(--muted);}
-  .dc-ohlc{display:flex;gap:0.5rem 1.3rem;margin-top:0.45rem;padding-top:0.4rem;border-top:1px dashed var(--line);
-    font-size:0.84rem;color:var(--muted);flex-wrap:wrap;}
+  .dc-main .dc-avg b.up{color:var(--r);}
+  .dc-main .dc-avg b.dn{color:var(--g);}
+  .dc-main .dc-avg b.mid{color:var(--paper);}
+  .dc-main .dc-chg{font-weight:800;font-size:1rem;}
+  .dc-main .dc-chg.up{color:var(--r);}
+  .dc-main .dc-chg.dn{color:var(--g);}
+  .dc-main .dc-chg.mid{color:var(--muted);}
+  .dc-main .dc-qty{margin-left:auto;font-size:1rem;color:var(--muted);}
+  .dc-ohlc{display:flex;gap:0.5rem 1.3rem;margin-top:0.45rem;padding-top:0.4rem;border-top:1px dashed var(--line); font-size:1rem;color:var(--muted);flex-wrap:wrap;}
   .dc-ohlc b{color:var(--paper);font-weight:800;}
-  /* 壓縮版面：對比常態＋日週月同列（tf 靠右） */
-  .tfline{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;}
-  .tfline .cmp{font-size:0.85rem;color:var(--muted);} .tfline .cmp b{color:var(--paper);}
-  .tfline .tfrow{margin-top:0;}
-  /* 為什麼漲跌：可折疊，省空間 */
-  .annobox{margin-top:0.5rem;} .annobox>summary{cursor:pointer;font-size:0.8rem;color:var(--muted);font-weight:800;list-style:none;padding:0.35rem 0;}
-  .annobox>summary::-webkit-details-marker{display:none;}
-  .annobox>summary::before{content:"▸ ";} .annobox[open]>summary::before{content:"▾ ";}
-  /* 角色買賣價註記 */
-  .rolenote{margin-top:0.4rem;font-size:0.8rem;color:var(--muted);}
-  .rolenote b{color:var(--paper);} .rolenote.merchant b{color:var(--o);}
-  /* 全品種行情（可折疊） */
-  .varbox{margin-top:0.5rem;} .varbox>summary{cursor:pointer;font-size:0.82rem;color:var(--muted);font-weight:800;list-style:none;padding:0.35rem 0;}
-  .varbox>summary::-webkit-details-marker{display:none;} .varbox>summary::before{content:"▸ ";} .varbox[open]>summary::before{content:"▾ ";}
-  .varrow{display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0.35rem 0.6rem;margin-top:0.3rem;}
-  .varrow .vl{font-weight:700;} .varrow .vp{margin-left:auto;font-weight:900;font-size:1rem;} .varrow .vu{font-size:0.7rem;color:var(--muted);}
-  /* 我的品項：勾選表（省空間、可勾選增刪） */
-  .pickbar{display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin:0.2rem 0 0.5rem;flex-wrap:wrap;}
-  .pickcount{font-size:0.8rem;color:var(--muted);} .pickcount b{color:var(--leaf);}
-  .pickbtns{display:flex;gap:0.4rem;}
-  .pickbtns button{background:var(--panel2);border:1px solid var(--leaf-dim);color:var(--leaf);border-radius:999px;padding:0.3rem 0.8rem;font-size:0.8rem;font-weight:800;}
-  .pickbtns button:active{background:var(--leaf-dim);color:var(--bg);}
-  .pickgrp{margin-top:0.6rem;} .pickh{font-size:0.85rem;color:var(--muted);font-weight:800;margin:0.35rem 0 0.3rem;display:flex;align-items:center;justify-content:space-between;gap:0.5rem;}
-  .pickh small{color:var(--leaf);font-weight:700;}
-  .picksub{font-size:0.72rem;color:var(--muted);font-weight:700;margin:0.55rem 0 0.3rem;padding-left:0.15rem;letter-spacing:0.02em;opacity:.9;}
-  .pickgrid{display:flex;flex-wrap:wrap;gap:0.4rem;}
-  .chip{display:inline-flex;align-items:center;gap:0.35rem;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:0.35rem 0.7rem;font-size:0.95rem;cursor:pointer;user-select:none;}
-  .chip.on{background:var(--leaf-dim);color:var(--bg);border-color:var(--leaf-dim);font-weight:800;}
-  .chip input{width:1.05rem;height:1.05rem;accent-color:var(--leaf);margin:0;}
-
   /* 颱風/豪雨警戒卡 */
-  .alert{border:1px solid #5a2c1f;border-radius:var(--radius);
-    background:linear-gradient(90deg,rgba(228,87,46,.18),rgba(228,87,46,.05) 60%,transparent);
-    padding:0.9rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.3rem 1rem;margin-bottom:0.9rem;}
+  .alert{border:1px solid #D9A79C;border-radius:var(--radius); background:linear-gradient(90deg,rgba(228,87,46,.18),rgba(228,87,46,.05) 60%,transparent); padding:0.9rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:0.3rem 1rem;margin-bottom:0.9rem;}
   .alert .ticon{font-size:2rem;line-height:1;flex:0 0 auto;filter:drop-shadow(0 0 7px rgba(228,87,46,.55));}
-  .alert .ticon.spin{animation:tspin 4.5s linear infinite;} @keyframes tspin{to{transform:rotate(360deg);}}
+  .alert .ticon.spin{animation:tspin 4.5s linear infinite;}
+  @keyframes tspin{to{transform:rotate(360deg);}}
   /* 颱風/暴雨警戒：半透明紅閃爍 */
   .alert.flash{animation:aflash 1.5s ease-in-out infinite;}
-  @keyframes aflash{0%,100%{background:linear-gradient(90deg,rgba(228,87,46,.22),rgba(228,87,46,.06) 60%,transparent);border-color:#7a3320;}
+  @keyframes aflash{0%,100%{background:linear-gradient(90deg,rgba(228,87,46,.22),rgba(228,87,46,.06) 60%,transparent);border-color:#D9A79C;}
     50%{background:linear-gradient(90deg,rgba(228,87,46,.46),rgba(228,87,46,.14) 55%,rgba(228,87,46,.03));border-color:#c14e2d;}}
-  .alert.rain.flash{border-color:#26506e;}
+  .alert.rain.flash{border-color:#9DBBD8;}
   .alert.rain.flash{animation:rflash 1.6s ease-in-out infinite;}
-  @keyframes rflash{0%,100%{background:linear-gradient(90deg,rgba(59,125,216,.20),rgba(59,125,216,.05) 60%,transparent);border-color:#26506e;}
+  @keyframes rflash{0%,100%{background:linear-gradient(90deg,rgba(59,125,216,.20),rgba(59,125,216,.05) 60%,transparent);border-color:#9DBBD8;}
     50%{background:linear-gradient(90deg,rgba(59,125,216,.42),rgba(59,125,216,.12) 55%,transparent);border-color:#3f79c9;}}
   .alert.rain .ticon{filter:drop-shadow(0 0 7px rgba(59,125,216,.6));}
-  .alert.calm{border-color:#3a5a2a;background:linear-gradient(90deg,rgba(124,194,74,.13),transparent 60%);}
-  .alert.track{border-color:#5a4d13;background:linear-gradient(90deg,rgba(242,183,5,.14),transparent 60%);}
+  .alert.calm{border-color:#A9C6B1;background:linear-gradient(90deg,rgba(124,194,74,.13),transparent 60%);}
+  .alert.track{border-color:#D8C27A;background:linear-gradient(90deg,rgba(242,183,5,.14),transparent 60%);}
   .alert.track .ticon{filter:drop-shadow(0 0 6px rgba(242,183,5,.5));}
   .alert.track .big b{color:var(--y);}
-  .alert .big{font-size:1.02rem;font-weight:800;flex:1 1 60%;} .alert .big b{color:#F6C6B4;} .alert.calm .big b{color:var(--leaf);}
-  .alert.rain .big b{color:#bcd8ff;}
-  .alert .k{font-size:0.8rem;color:var(--muted);} .alert .k b{color:var(--paper);}
-  .alert.clickable{cursor:pointer;} .alert .tmore{margin-left:auto;color:var(--leaf);font-weight:800;white-space:nowrap;}
-  /* 颱風詳情 modal 內容 */
+  .alert .big{font-size:1.02rem;font-weight:800;flex:1 1 60%;}
+  .alert .big b{color:var(--r);}
+  .alert.calm .big b{color:var(--leaf);}
+  .alert.rain .big b{color:#1B5E9E;}
+  .alert .k{font-size:1rem;color:var(--muted);}
+  .alert .k b{color:var(--paper);}
+  .alert.clickable{cursor:pointer;}
+  .alert .tmore{margin-left:auto;color:var(--leaf);font-weight:800;white-space:nowrap;}
   .tysum{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:0.7rem 0.8rem;margin-bottom:0.4rem;}
-  .tyname{font-size:1.05rem;font-weight:800;} .tyname b{color:#F6C6B4;}
+  .tyname{font-size:1.05rem;font-weight:800;}
+  .tyname b{color:var(--r);}
   .tychips{display:flex;flex-wrap:wrap;gap:0.35rem;margin-top:0.5rem;}
-  .tychip{font-size:0.78rem;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0.2rem 0.55rem;color:var(--muted);}
+  .tychip{font-size:0.92rem;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0.2rem 0.55rem;color:var(--muted);}
   .tychip b{color:var(--paper);}
-  .tyh{margin:0.9rem 0 0.4rem;font-size:0.95rem;color:var(--muted);}
+  .tyh{margin:0.9rem 0 0.4rem;font-size:1rem;color:var(--muted);}
   .tyfore{background:linear-gradient(180deg,rgba(111,176,166,.12),transparent);border:1px solid var(--line);border-left:4px solid var(--cool);border-radius:12px;padding:0.7rem 0.85rem;margin-bottom:0.3rem;}
-  .tyfore-h{font-weight:900;font-size:0.9rem;color:var(--cool);margin-bottom:0.3rem;}
-  .tyfore p{margin:0.25rem 0;font-size:0.92rem;line-height:1.6;} .tyfore .tyadv{color:var(--paper);font-weight:700;}
+  .tyfore-h{font-weight:900;font-size:1rem;color:var(--cool);margin-bottom:0.3rem;}
+  .tyfore p{margin:0.25rem 0;font-size:1rem;line-height:1.6;}
+  .tyfore .tyadv{color:var(--paper);font-weight:700;}
   .tymap{height:min(78vw,400px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#aad3df;}
-  .tyinfo{font-size:0.78rem;color:var(--paper);margin:0.4rem 0 0.1rem;line-height:1.5;}
-  .tylegend{display:flex;flex-wrap:wrap;gap:0.3rem 0.8rem;font-size:0.72rem;color:var(--muted);margin-top:0.35rem;}
+  .tyinfo{font-size:0.92rem;color:var(--paper);margin:0.4rem 0 0.1rem;line-height:1.5;}
+  .tylegend{display:flex;flex-wrap:wrap;gap:0.3rem 0.8rem;font-size:0.92rem;color:var(--muted);margin-top:0.35rem;}
   .tylg{display:inline-flex;align-items:center;gap:0.3rem;white-space:nowrap;}
   .tylegend+.tyfore{margin-top:0.8rem;}
   .tylg i{display:inline-block;width:1.4em;height:0;flex:0 0 auto;}
-  .leaflet-tooltip.ty-lbl{background:rgba(255,255,255,.92);color:#111827;border:1px solid #9ca3af;border-radius:6px;
-    padding:1px 5px;font-size:11px;font-weight:700;box-shadow:none;}
+  .leaflet-tooltip.ty-lbl{background:rgba(255,255,255,.92);color:#111827;border:1px solid #9ca3af;border-radius:6px; padding:1px 5px;font-size:11px;font-weight:700;box-shadow:none;}
   .leaflet-tooltip.ty-lbl::before{display:none;}
-  .leaflet-tooltip.ty-now{color:#b91c1c;} .leaflet-tooltip.ty-me{color:#166534;}
-  .tymap.leaflet-container{font-size:12px;} .tymap .leaflet-control-attribution{font-size:10px;line-height:1.4;}   /* Leaflet 預設用 rem，特大字體時出處字會大到蓋住地圖 */
+  .leaflet-tooltip.ty-now{color:#b91c1c;}
+  .leaflet-tooltip.ty-me{color:#166534;}
+  .tymap.leaflet-container{font-size:12px;}
+  .tymap .leaflet-control-attribution{font-size:10px;line-height:1.4;}
+  /* Leaflet 預設用 rem，特大字體時出處字會大到蓋住地圖 */
   .tylinks{display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.6rem;}
-  .tybtn{flex:1;min-width:9rem;text-align:center;background:var(--panel2);border:1px solid var(--leaf-dim);color:var(--leaf);
-    text-decoration:none;font-weight:800;padding:0.6rem 0.7rem;border-radius:12px;font-size:0.9rem;}
-  .tyfoot{font-size:0.72rem;color:var(--muted);margin:0.6rem 0 0;}
-  .tynote{background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:0.9rem;color:var(--muted);font-size:0.85rem;}
+  .tybtn{flex:1;min-width:9rem;text-align:center;background:var(--panel2);border:1px solid var(--leaf-dim);color:var(--leaf); text-decoration:none;font-weight:800;padding:0.6rem 0.7rem;border-radius:12px;font-size:1rem;}
+  .tyfoot{font-size:0.92rem;color:var(--muted);margin:0.6rem 0 0;}
+  .tynote{background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:0.9rem;color:var(--muted);font-size:1rem;}
   /* 天氣建議卡（擺攤指數） */
-  .wadv{background:linear-gradient(180deg,rgba(111,176,166,.12),transparent);border:1px solid var(--line);border-left:4px solid var(--cool);
-    border-radius:14px;padding:0.8rem 0.9rem;margin-bottom:0.8rem;}
-  .wadv-h{font-weight:900;font-size:1rem;margin-bottom:0.35rem;} .wadv-h b.up{color:var(--g);} .wadv-h b.mid{color:var(--y);} .wadv-h b.dn{color:var(--r);}
-  .wadv-l{font-size:0.9rem;line-height:1.55;color:var(--paper);margin:0.15rem 0;} .wadv-l b{color:var(--cool);}
-  .wadv-f{font-size:0.7rem;color:var(--muted);margin-top:0.3rem;}
+  .wadv{background:linear-gradient(180deg,rgba(111,176,166,.12),transparent);border:1px solid var(--line);border-left:4px solid var(--cool); border-radius:14px;padding:0.8rem 0.9rem;margin-bottom:0.8rem;}
+  .wadv-h{font-weight:900;font-size:1rem;margin-bottom:0.35rem;}
+  .wadv-h b.up{color:var(--g);}
+  .wadv-h b.mid{color:var(--y);}
+  .wadv-h b.dn{color:var(--r);}
+  .wadv-l{font-size:1rem;line-height:1.55;color:var(--paper);margin:0.15rem 0;}
+  .wadv-l b{color:var(--cool);}
+  .wadv-f{font-size:0.92rem;color:var(--muted);margin-top:0.3rem;}
   /* 不用 flex：文字和 <b> 會各變成一欄，大字級時「颱／風」被擠成直排 */
-  .wadv-warn{display:block;margin:0.45rem 0;padding:0.5rem 0.7rem;border-radius:10px;font-size:0.9rem;font-weight:800;border:1px solid;}
-  .wadv-warn.dn{color:#ffb0a0;background:rgba(228,87,46,.14);border-color:rgba(228,87,46,.42);}
-  .wadv-warn.mid{color:#ebc44e;background:rgba(242,183,5,.12);border-color:rgba(242,183,5,.36);}
-  .wadv-warn.clickable{cursor:pointer;} .wadv-warn b{color:var(--paper);}
-  .fcstrip{display:flex;gap:0.4rem;margin-top:0.5rem;}
-  .fcslot{flex:1 1 0;min-width:0;text-align:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:0.5rem 0.25rem;}
-  .fcslot.wet{border-color:#3f79c9;background:rgba(59,125,216,.14);}
-  .fcslot .fct{display:block;font-size:0.68rem;color:var(--muted);white-space:nowrap;}
-  .fcslot .fcwx{display:block;font-size:1.35rem;line-height:1.6;}
-  .fcslot .fcpop{display:block;font-size:0.82rem;font-weight:900;color:#bcd8ff;}
-  .fcslot .fctemp{display:block;font-size:0.72rem;color:var(--muted);margin-top:0.1rem;}
+  .wadv-warn{display:block;margin:0.45rem 0;padding:0.5rem 0.7rem;border-radius:10px;font-size:1rem;font-weight:800;border:1px solid;}
+  .wadv-warn.dn{color:var(--r);background:rgba(228,87,46,.14);border-color:rgba(228,87,46,.42);}
+  .wadv-warn.mid{color:var(--y);background:rgba(242,183,5,.12);border-color:rgba(242,183,5,.36);}
+  .wadv-warn.clickable{cursor:pointer;}
+  .wadv-warn b{color:var(--paper);}
   /* 表單（跨市場比價選單） */
   .form{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;display:flex;flex-direction:column;gap:0.8rem;}
-  .form label{font-size:0.85rem;color:var(--muted);display:block;margin-bottom:0.3rem;}
-  .form input,.form select{width:100%;box-sizing:border-box;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--paper);padding:0.6rem 0.7rem;border-radius:12px;font-size:1rem;}
-  .form input[type=date]{-webkit-appearance:none;appearance:none;}
-  .cmpform{flex-direction:row;flex-wrap:wrap;gap:0.6rem;} .cmpform select{flex:1 1 0;min-width:0;}
-
-  .foot{margin-top:1.6rem;color:var(--muted);font-size:0.72rem;line-height:1.7;border-top:1px solid var(--line);padding-top:0.9rem;}
-
+  .form label{font-size:1rem;color:var(--muted);display:block;margin-bottom:0.3rem;}
+  .form input, .form select{width:100%;box-sizing:border-box;min-width:0;background:var(--panel2);border:1px solid var(--line);color:var(--paper);padding:0.6rem 0.7rem;border-radius:12px;font-size:1rem;}
+  .cmpform{flex-direction:row;flex-wrap:wrap;gap:0.6rem;}
+  .cmpform select{flex:1 1 0;min-width:0;}
+  .foot{margin-top:1.6rem;color:var(--muted);font-size:0.92rem;line-height:1.7;border-top:1px solid var(--line);padding-top:0.9rem;}
   /* 設定 sheet */
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50;align-items:flex-end;justify-content:center;}
   .modal.on{display:flex;}
   .sheet{background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:760px;max-height:90vh;overflow-y:auto;padding:1.1rem 1rem 1.6rem;}
   @media(min-width:520px){.modal{align-items:center;} .sheet{border-radius:20px;}}
   .sheet h2{margin:0 0 0.2rem;font-size:1.2rem;font-weight:900;display:flex;align-items:center;}
-  .sheet .close{margin-left:auto;background:var(--panel2);border:1px solid var(--line);color:var(--paper);width:2.1rem;height:2.1rem;border-radius:50%;font-size:1.1rem;}
-  .setcat{margin-top:1.6rem;padding-top:0.9rem;border-top:1px solid var(--line);font-size:0.78rem;font-weight:900;
-    color:var(--leaf);letter-spacing:1.5px;}
+  .sheet .close{margin-left:auto;background:var(--panel2);border:1px solid var(--line);color:var(--paper);width:48px;height:48px;border-radius:14px;font-size:1.1rem;}
+  .setcat{margin-top:1.6rem;padding-top:0.9rem;border-top:1px solid var(--line);font-size:0.92rem;font-weight:900; color:var(--leaf);letter-spacing:1.5px;}
   .setcat:first-of-type{border-top:0;padding-top:0.2rem;margin-top:0.9rem;}
-  .setblk{margin-top:0.9rem;} .setblk h4{margin:0 0 0.5rem;font-size:0.95rem;color:var(--paper);font-weight:700;}
+  .setblk{margin-top:0.9rem;}
+  .setblk h4{margin:0 0 0.5rem;font-size:1rem;color:var(--paper);font-weight:700;}
   .fsrow{display:flex;gap:0.5rem;}
   .fsrow button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--paper);padding:0.6rem 0.3rem;border-radius:12px;font-weight:800;}
-  .fsrow button[data-v="s"]{font-size:0.85rem;} .fsrow button[data-v="m"]{font-size:1rem;} .fsrow button[data-v="l"]{font-size:1.2rem;} .fsrow button[data-v="xl"]{font-size:1.45rem;}
-  .fsrow button.on{background:var(--leaf);color:var(--bg);border-color:var(--leaf);}
-  select.mkt{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--paper);padding:0.65rem 0.7rem;border-radius:12px;font-size:1rem;}
-  .hintline{font-size:0.74rem;color:var(--muted);margin-top:0.5rem;line-height:1.6;}
-  .ver{color:#6a5a68;font-size:0.7rem;text-align:center;margin-top:1.5rem;letter-spacing:.5px;}
+  .fsrow button[data-v="s"]{font-size:min(0.92rem,4vw);}
+  .fsrow button[data-v="m"]{font-size:min(1rem,4.4vw);}
+  .fsrow button[data-v="l"]{font-size:min(1.2rem,5vw);}
+  .fsrow button[data-v="xl"]{font-size:min(1.45rem,6vw);white-space:nowrap;}
+  .fsrow button.on{background:var(--leaf);color:#FFFFFF;border-color:var(--leaf);}
+  .hintline{font-size:0.92rem;color:var(--muted);margin-top:0.5rem;line-height:1.6;}
+  .ver{color:var(--muted);font-size:0.92rem;text-align:center;margin-top:1.5rem;letter-spacing:.5px;}
   /* 關於 App（上架用） */
-  .foldh{width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--line);
-    color:var(--paper);border-radius:12px;padding:0.75rem 0.9rem;font-size:0.95rem;font-weight:700;}
+  .foldh{width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--line); color:var(--paper);border-radius:12px;padding:0.75rem 0.9rem;font-size:1rem;font-weight:700;}
   .foldh:active{background:var(--panel);}
-  .foldh .foldi{color:var(--muted);transition:transform .2s;} .foldh[aria-expanded="true"] .foldi{transform:rotate(90deg);}
+  .foldh .foldi{color:var(--muted);transition:transform .2s;}
+  .foldh[aria-expanded="true"] .foldi{transform:rotate(90deg);}
   .foldbody{margin-top:0.6rem;}
-  .aboutcard{background:linear-gradient(135deg,#2c1d12,#20140d);border:1px solid var(--line);border-radius:16px;padding:1rem;text-align:center;margin-bottom:0.6rem;}
-  .aboutcard .alogo{font-size:1.5rem;font-weight:900;letter-spacing:2px;
-    background:linear-gradient(96deg,#FFC24A 0%,#FF9A2E 32%,#FF6F3C 66%,#FFC24A 100%);
-    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
-  .aboutcard .atag{font-size:0.78rem;color:var(--muted);margin-top:0.2rem;line-height:1.5;}
-  .aver{display:table;margin:0.8rem auto 0.2rem;font-size:0.72rem;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:0.2rem 0.8rem;}
+  .aboutcard{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:1rem;text-align:center;margin-bottom:0.6rem;}
+  .aboutcard .alogo{font-size:1.5rem;font-weight:900;letter-spacing:2px;}
+  .aboutcard .atag{font-size:0.92rem;color:var(--muted);margin-top:0.2rem;line-height:1.5;}
+  .aver{display:table;margin:0.8rem auto 0.2rem;font-size:0.92rem;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:0.2rem 0.8rem;}
   .about{display:flex;flex-direction:column;gap:0.4rem;}
-  .arow{display:flex;align-items:center;gap:0.7rem;width:100%;text-align:left;color:var(--paper);
-    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0.7rem 0.85rem;font-size:0.92rem;text-decoration:none;}
+  .arow{display:flex;align-items:center;gap:0.7rem;width:100%;text-align:left;color:var(--paper); background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0.7rem 0.85rem;font-size:1rem;text-decoration:none;}
   .arow:active{background:var(--panel2);}
   .arow .aico{font-size:1.15rem;flex:0 0 auto;width:1.6rem;text-align:center;}
   .arow .alab{flex:1;font-weight:600;}
-  .arow .asub{font-size:0.72rem;color:var(--muted);font-weight:400;}
+  .arow .asub{font-size:0.92rem;color:var(--muted);font-weight:400;}
   .arow .achev{color:var(--muted);flex:0 0 auto;}
   .faqsheet .faqitem{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0.8rem 0.9rem;margin-top:0.55rem;}
-  .faqsheet .faqq{font-weight:800;font-size:0.95rem;color:var(--paper);display:flex;gap:0.5rem;}
+  .faqsheet .faqq{font-weight:800;font-size:1rem;color:var(--paper);display:flex;gap:0.5rem;}
   .faqsheet .faqq b{color:var(--leaf);flex:0 0 auto;}
-  .faqsheet .faqa{font-size:0.85rem;color:var(--muted);line-height:1.7;margin-top:0.4rem;}
+  .faqsheet .faqa{font-size:1rem;color:var(--muted);line-height:1.7;margin-top:0.4rem;}
   /* 更新內容（版本紀錄） */
   .clitem{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0.8rem 0.9rem;margin-top:0.55rem;}
   .clitem.clnew{border-color:var(--leaf-dim);}
   .clhead{display:flex;align-items:center;gap:0.5rem;}
   .clver{font-weight:900;font-size:1.05rem;color:var(--leaf);}
-  .clbadge{background:var(--leaf);color:var(--bg);font-size:0.66rem;font-weight:800;border-radius:999px;padding:0.08rem 0.5rem;}
-  .cldate{margin-left:auto;font-size:0.78rem;color:var(--muted);}
-  .cltitle{font-weight:800;font-size:0.9rem;color:var(--paper);margin:0.4rem 0 0.1rem;}
+  .clbadge{background:var(--leaf);color:#FFFFFF;font-size:0.88rem;font-weight:800;border-radius:999px;padding:0.08rem 0.5rem;}
+  .cldate{margin-left:auto;font-size:0.92rem;color:var(--muted);}
+  .cltitle{font-weight:800;font-size:1rem;color:var(--paper);margin:0.4rem 0 0.1rem;}
   .cllist{margin:0.3rem 0 0;padding-left:1.15rem;}
-  .cllist li{font-size:0.85rem;color:#dcd8c6;line-height:1.65;margin:0.22rem 0;}
-  .toast{position:fixed;left:50%;bottom:2rem;transform:translateX(-50%) translateY(1rem);background:var(--leaf);color:var(--bg);
-    font-weight:800;font-size:0.9rem;padding:0.6rem 1.1rem;border-radius:999px;z-index:200;opacity:0;pointer-events:none;
-    transition:opacity .25s,transform .25s;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:88vw;text-align:center;}
+  .cllist li{font-size:1rem;color:var(--paper);line-height:1.65;margin:0.22rem 0;}
+  .toast{position:fixed;left:50%;bottom:calc(100px + var(--btm));transform:translateX(-50%) translateY(1rem);background:var(--leaf);color:#FFFFFF; font-weight:800;font-size:1rem;padding:0.6rem 1.1rem;border-radius:999px;z-index:200;opacity:0;pointer-events:none; transition:opacity .25s,transform .25s;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:88vw;text-align:center;}
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
-/* ── 2026-10：排序、去年同期、月份熱圖、開價檢查 ── */
-.sortbar{display:flex;justify-content:flex-end;margin:.2rem 0 .4rem;font-size:.85rem;color:var(--muted,#a9a28e);}
-.sortbar select{font-size:16px;padding:.35rem .5rem;border-radius:10px;background:var(--panel);color:var(--paper);border:1px solid var(--line);}
-.mc-chg small{font-size:.7em;opacity:.75;margin-right:.15em;font-weight:600;}
-.lyleg{opacity:.8;letter-spacing:.02em;}
-.thin{color:#E8B04A;}
-.row.acc{font-size:.85rem;opacity:.85;border-top:1px dashed var(--line);padding-top:.45rem;margin-top:.45rem;}
-.mheat{margin:.7rem 0 .2rem;}
-.mh-t{font-size:.9rem;font-weight:700;margin-bottom:.35rem;}
-/* minmax(0,1fr)：格子裡的字比格子寬時不准把整列撐寬（撐寬＝整頁橫向捲動）；字級大／特大改 4 欄才放得下「量」那一行 */
-.mh-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;}
-:root[data-fs="l"] .mh-row,:root[data-fs="xl"] .mh-row{grid-template-columns:repeat(4,minmax(0,1fr));}
-.mh{border-radius:8px;padding:.3rem 0;text-align:center;background:var(--panel2,#2a2a22);font-size:.78rem;line-height:1.2;border:2px solid transparent;overflow-wrap:anywhere;}
-.mh b{display:block;font-weight:700;}.mh small{display:block;opacity:.85;}
-.mh small.mq{font-size:.68rem;opacity:.75;margin-top:.1rem;}
-.mh.hi{background:rgba(228,87,46,.22);}.mh.hi2{background:rgba(228,87,46,.45);}
-.mh.lo{background:rgba(95,184,90,.22);}.mh.lo2{background:rgba(95,184,90,.45);}
-.mh.none{background:transparent;border-style:dashed;border-color:var(--line);color:var(--muted);}
-.mh.na{opacity:.45;}.mh.now{border-color:var(--paper,#EFEAD8);}
-.mh-n{font-size:.75rem;opacity:.7;margin-top:.3rem;}
-.ystat{margin:.5rem 0 .1rem;font-size:.85rem;color:var(--muted);}
-.ystat summary{cursor:pointer;min-height:28px;}
-.ystat summary b{color:var(--paper);}
-.ystat div{margin-top:.3rem;font-size:.8rem;line-height:1.55;}
-.offer{margin:.6rem 0;border:1px solid var(--line);border-radius:var(--radius,12px);padding:.55rem .7rem;background:var(--panel);}
-.offer summary{cursor:pointer;font-weight:700;min-height:28px;}
-.of-row{display:flex;gap:.5rem;margin-top:.5rem;}
-.of-row input{flex:1;min-width:0;font-size:16px;padding:.55rem .6rem;border-radius:10px;border:1px solid var(--line);background:var(--bg,#12160E);color:var(--paper);}
-.of-row select{font-size:16px;padding:.5rem;border-radius:10px;border:1px solid var(--line);background:var(--panel2,#2a2a22);color:var(--paper);}
-.of-res{margin-top:.5rem;font-size:.9rem;line-height:1.5;}
-.of-res small{display:block;opacity:.7;font-size:.78rem;}
-.of-res.good b{color:#5FB85A;}.of-res.ok b{color:var(--paper);}.of-res.warn b{color:#E8B04A;}.of-res.bad b{color:#E4572E;}
-/* 目標價：外觀跟報價檢查一樣，但不共用 .offer（測試與其他程式用 details.offer 找報價檢查） */
-.tgtbox{margin:.6rem 0;border:1px solid var(--line);border-radius:var(--radius,12px);padding:.55rem .7rem;background:var(--panel);}
-.tgtbox summary{cursor:pointer;font-weight:700;min-height:28px;overflow-wrap:anywhere;}
-.tgtbox .of-res{font-size:.8rem;opacity:.8;}
-.tg-hit{color:#5FB85A;}.tg-gap{color:var(--paper);}.tg-old{color:#E8B04A;}
-.tg-clr{flex:0 0 auto;font-size:16px;padding:.5rem .8rem;border-radius:10px;border:1px solid var(--line);background:var(--panel2,#2a2a22);color:var(--paper);}
-.qchip{font-size:.72em;font-weight:700;padding:.05rem .4rem;border-radius:999px;margin-left:.3rem;white-space:nowrap;}
-.qchip.lo{background:rgba(232,176,74,.22);color:#E8B04A;}.qchip.hi{background:rgba(95,184,90,.22);color:#5FB85A;}
-.closedbar{background:rgba(232,176,74,.15);border:1px solid rgba(232,176,74,.4);border-radius:var(--radius,12px);padding:.55rem .75rem;margin:.2rem 0 .5rem;font-size:.9rem;}
-.retail{margin:.4rem 0;padding:.45rem .65rem;border-radius:10px;background:rgba(242,158,56,.10);font-size:.88rem;line-height:1.5;}
-.retail small{display:block;opacity:.8;font-size:.8rem;}
-.digest{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius,12px);padding:.6rem .75rem;margin:.2rem 0 .6rem;}
-.dg-t{font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.3rem;}
-.dg-x{background:none;border:0;color:var(--paper);font-size:1rem;min-width:44px;min-height:36px;opacity:.7;}
-.dg-l{font-size:.9rem;line-height:1.55;margin:.15rem 0;}
-.dg-n{font-size:.75rem;opacity:.65;margin-top:.35rem;}
-.cmpfreight{flex:1 1 100%;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:.85rem;margin:0;}
-.cmprow em.cmpodd{font-style:normal;color:var(--y);}
-.cmpmix{color:var(--y);}
-details.cmpbt{margin:.7rem 0 0;padding:.6rem .8rem;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:.85rem;}
-details.cmpbt summary{cursor:pointer;font-weight:600;}
-details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
-.cmpfreight .nw{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap;}
-.cmpfreight input{width:5.5em;font-size:16px;padding:.35rem .5rem;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--paper);}
-
-  /* ── 字級「大／特大」版面（2026-10-31 使用者回報特大字體版面跑掉：分頁變成圓圈、名稱直排、⚙️ 被擠出畫面）──
-     頁首、分頁、市場列這類「操作列」字級封頂（不超過畫面寬度的幾 %），內容文字照樣放大；
-     卡片在大字級改上下排（名稱一行、價格一行），不再左右硬擠。 */
-  html{overflow-x:clip;}
-  :root[data-fs="xl"] .boardtop{position:static;}   /* 特大字級時看板頂端（分類／市場／搜尋）會佔掉大半個螢幕 → 不固定，跟著捲走 */   /* 保險：任何元素超寬都不讓整頁變寬（整頁一變寬，彈窗右上的 ✕ 就跑到畫面外按不到） */
-  .upd{white-space:normal;min-width:0;font-size:min(0.72rem,3.3vw);}
-  /* 頁首多了 ‹ 之後特大字級會擠成 4 行：頁首按鈕與標籤也封頂 */
-  .gear,.navback{width:min(2.4rem,10.5vw);height:min(2.4rem,10.5vw);font-size:min(1.2rem,5.4vw);}
-  .navback{font-size:min(1.7rem,7vw);}
-  header.slim .badge{font-size:min(0.7rem,3.2vw);}
-  .tab{font-size:min(0.95rem,4.2vw);white-space:nowrap;padding-left:0.2rem;padding-right:0.2rem;}
-  .mktrow{flex-wrap:wrap;row-gap:0.45rem;}
-  .unitseg button{font-size:min(0.9rem,4vw);padding-left:min(0.9rem,3.2vw);padding-right:min(0.9rem,3.2vw);}
-  .dtl-bar{flex-wrap:wrap;row-gap:0.45rem;}
+  /* ── 2026-10：排序、去年同期、月份熱圖、開價檢查 ── */
+  .lyleg{opacity:.8;letter-spacing:.02em;}
+  .thin{color:var(--y);}
+  .mheat{margin:8px 0;padding:12px 14px;border-radius:16px;background:var(--panel);}
+  .mh-t{font-size:1rem;font-weight:700;margin-bottom:.35rem;}
+  /* minmax(0,1fr)：格子裡的字比格子寬時不准把整列撐寬（撐寬＝整頁橫向捲動）；字級大／特大改 4 欄才放得下「量」那一行 */
+  .mh-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;}
+  :root[data-fs="l"] .mh-row, :root[data-fs="xl"] .mh-row{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .mh{border-radius:8px;padding:.3rem 0;text-align:center;background:var(--panel2);font-size:min(0.92rem,3.4vw);line-height:1.25;border:2px solid transparent;overflow-wrap:anywhere;}
+  .mh b{display:block;font-weight:700;}
+  .mh small{display:block;opacity:.85;}
+  .mh small.mq{font-size:0.8em;white-space:nowrap;opacity:.75;margin-top:.1rem;}
+  .mh.hi{background:rgba(228,87,46,.22);}
+  .mh.hi2{background:rgba(228,87,46,.45);}
+  .mh.lo{background:rgba(95,184,90,.22);}
+  .mh.lo2{background:rgba(95,184,90,.45);}
+  .mh.none{background:transparent;border-style:dashed;border-color:var(--line);color:var(--muted);}
+  .mh.na{opacity:.45;}
+  .mh.now{border-color:var(--paper);}
+  .mh-n{font-size:0.92rem;opacity:.7;margin-top:.3rem;}
+  .ystat{margin:.5rem 0 .1rem;font-size:1rem;color:var(--muted);}
+  .ystat summary{cursor:pointer;min-height:28px;}
+  .ystat summary b{color:var(--paper);}
+  .ystat div{margin-top:.3rem;font-size:1rem;line-height:1.55;}
+  .of-row{display:flex;gap:.5rem;margin-top:.5rem;}
+  .of-row input{flex:1;min-width:0;font-size:16px;padding:.55rem .6rem;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--paper);}
+  .of-row select{font-size:16px;padding:.5rem;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--paper);}
+  .of-res{margin-top:.5rem;font-size:1rem;line-height:1.5;}
+  .of-res small{display:block;opacity:.7;font-size:0.92rem;}
+  .of-res.ok b{color:var(--paper);}
+  .of-res.good b, .tg-hit{color:var(--g);} .of-res.warn b, .tg-old{color:var(--y);}
+  .of-res.bad b{color:var(--r);}
+  .tg-clr{flex:0 0 auto;font-size:16px;padding:.5rem .8rem;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--paper);}
+  .retail small{display:block;opacity:.8;font-size:1rem;}
+  .cmpfreight{flex:1 1 100%;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;font-size:1rem;margin:0;}
+  .cmprow em.cmpodd{font-style:normal;color:var(--y);}
+  .cmpmix{color:var(--y);}
+  details.cmpbt{margin:.7rem 0 0;padding:.6rem .8rem;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:1rem;}
+  details.cmpbt summary{cursor:pointer;font-weight:600;}
+  details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
+  .cmpfreight .nw{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap;}
+  .cmpfreight input{width:5.5em;font-size:16px;padding:.35rem .5rem;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--paper);}
   .sheet h2{gap:0.4rem;}
   .sheet h2 .close{flex:0 0 auto;}
   .cmprow .mk{flex:1 1 auto;min-width:0;}
   .cmpsearch{position:relative;flex:1 1 100%;}
-  .cmpsearch .sg-none{padding:0.6rem 0.7rem;color:var(--muted);font-size:0.9rem;}
-  :root[data-fs="l"] .cmprow,:root[data-fs="xl"] .cmprow{flex-wrap:wrap;row-gap:0.3rem;}
-  :root[data-fs="l"] .mc-right,:root[data-fs="xl"] .mc-right{flex:1 1 100%;border-left:0;border-top:1px solid var(--line);
-    flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:0.7rem;row-gap:0.2rem;}
-  .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(0.8rem + env(safe-area-inset-bottom));z-index:80;
-    width:min(92vw,520px);border:0;border-radius:14px;padding:0.8rem 1rem;background:#2563eb;color:#fff;font-weight:800;
-    font-size:min(0.95rem,4.2vw);box-shadow:0 8px 24px rgba(0,0,0,.45);text-align:center;}
+  .cmpsearch .sg-none{padding:0.6rem 0.7rem;color:var(--muted);font-size:1rem;}
+  :root[data-fs="l"] .cmprow, :root[data-fs="xl"] .cmprow{flex-wrap:wrap;row-gap:0.3rem;}
+  .updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--btm));z-index:35; width:min(92vw,520px);border:0;border-radius:14px;padding:0.8rem 1rem;background:#2563eb;color:#fff;font-weight:800; font-size:min(0.95rem,4.2vw);box-shadow:0 8px 24px rgba(0,0,0,.45);text-align:center;}
   .updbar b{color:#fde68a;}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="slim">
-    <button class="navback" id="navBack" type="button" aria-label="上一頁" hidden>‹</button>
-    <span id="mode" class="badge demo">示範資料</span>
-    <span id="updated" class="upd">—</span>
-    <button class="gear" id="gear" aria-label="設定">⚙️</button>
+    <button class="navback" id="navBack" type="button" aria-label="上一頁" hidden><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="pg"><h1 class="pg-t" id="pgTitle">我的貨</h1><span class="pg-s" id="pgSub"></span></div>
+    <select id="mktSelBoard" class="mktsel" aria-label="選擇果菜市場"></select>
+    <button class="hbtn" id="unitBtn" type="button">每公斤</button>
+    <button class="gear" id="gear" type="button" aria-label="設定"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
   </header>
 
-  <nav class="tabs">
-    <button class="tab on" data-t="market">行情看板</button>
-    <button class="tab" data-t="compare" style="display:none">跨市場比價</button>
-    <button class="tab" data-t="weather" style="display:none">天氣</button>
-  </nav>
-
   <div class="view on" id="view-market">
-    <div id="mktList">
-      <div class="boardtop">
-        <div class="catbar" id="catbar"></div>
-        <div class="mktrow">
-          <span class="mktlabel" id="mktLabel"></span>
-          <div class="unitbar" id="unitbar"></div>
-        </div>
-        <div class="searchrow">
-          <input id="cropSearch" class="cropsearch" type="search" inputmode="search"
-                 placeholder="🔍 搜尋此市場所有品項…" autocomplete="off">
-          <div id="cropSug" class="cropsug" style="display:none"></div>
-        </div>
-      </div>
-      <div class="board" id="board"></div>
-    </div>
+    <div id="mktList"><div id="board"></div></div>
     <div id="mktDetail" style="display:none"></div>
   </div>
 
+  <div class="view" id="view-pick">
+    <div class="picktop"><div class="catbar" id="catbar"></div>
+      <div id="pickSearch" hidden><input id="cropSearch" class="cropsearch" type="search" enterkeyhint="search" placeholder="打字找，例如 芭樂" aria-label="打字找" autocomplete="off"></div></div>
+    <p class="pickhint">點一下加入，再點一下拿掉</p>
+    <div id="pickGrid"></div>
+  </div>
+
   <div class="view" id="view-compare">
-    <p class="mkt-label">比全台各市場批發價（低→高，適合進貨）</p>
+    <p class="mkt-label">各市場批發價，便宜的在上面</p>
     <div class="catbar" id="cmpCat"></div>
     <div class="form cmpform" style="padding:0.6rem 0.7rem">
-      <div class="cmpsearch"><input id="cmpSearch" type="search" placeholder="🔍 打字找品項（可打俗名，如芭樂）" autocomplete="off" enterkeyhint="search">
+      <div class="cmpsearch"><input id="cmpSearch" type="search" placeholder="打字找，例如 芭樂" autocomplete="off" enterkeyhint="search">
         <div class="cropsug" id="cmpSug" style="display:none"></div></div>
       <select id="cmpCrop" aria-label="或從清單選品項"></select>
       <select id="cmpVar" style="display:none"></select>
@@ -594,22 +444,15 @@ details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
     <div id="weatherWrap"></div>
   </div>
 
-  <p class="foot">
-    價格為農業部「農產品交易行情」公開資料；颱風/雨量為中央氣象署資料。抓不到時顯示示範資料，不當機。<br>
-    字體大小、市場、<b>關注品項</b>都在右上齒輪 ⚙️ 裡。
-  </p>
+  <p class="foot">價格是農業部公開的批發行情，天氣是中央氣象署資料。</p>
 </div>
 
-<div class="modal cropinfo" id="cropInfo">
-  <div class="cisheet" role="dialog" aria-label="品項介紹">
-    <button class="close ciclose" id="ciClose" aria-label="關閉">✕</button>
-    <div class="ciname" id="ciName"></div>
-    <div class="citip-h">🛒 挑選要訣</div>
-    <p class="citip" id="ciTip"></p>
-    <a class="cisearch" id="ciSearch" target="_blank" rel="noopener">🔍 用 Google 搜尋實際照片</a>
-  </div>
-</div>
-
+<nav class="tabs" aria-label="主選單">
+  <button type="button" class="tab on" data-t="market">我的貨</button>
+  <button type="button" class="tab" data-t="pick">全部</button>
+  <button type="button" class="tab" data-t="weather">天氣</button>
+</nav>
+<div class="pickbar"><button type="button" class="linebtn" id="pickFind">打字找</button><button type="button" class="bigbtn" id="pickDone">選好了</button></div>
 
 <div class="modal" id="modal">
   <div class="sheet" role="dialog" aria-label="設定">
@@ -621,17 +464,12 @@ details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
         <button data-v="s">小</button><button data-v="m">中</button><button data-v="l">大</button><button data-v="xl">特大</button>
       </div></div>
 
-    <div class="setcat">行情看板</div>
-    <div class="setblk"><h4>果菜市場</h4><select class="mkt" id="mktSelect"></select></div>
-
-    <div class="setblk"><h4>我的品項</h4>
-      <p class="hintline" style="margin-top:0">勾選＝行情看板要顯示的品項（此市場）。</p>
-      <div class="croppick" id="cropPick"></div>
-    </div>
+    <div class="setcat">其他工具</div>
+    <div class="setblk"><button class="arow" id="setCmp" type="button"><span class="alab">比各市場的批發價</span><span class="achev">›</span></button></div>
 
     <div class="setcat">資料備份／換手機</div>
     <div class="setblk">
-      <p class="hintline" style="margin-top:0">把設定、關注品項匯出成<b>一個檔案</b>（.json，安卓/iOS 都讀得到）。換手機或備份時再匯入還原。</p>
+      <p class="hintline" style="margin-top:0">把設定、我的貨匯出成<b>一個檔案</b>（.json，安卓/iOS 都讀得到）。換手機或備份時再匯入還原。</p>
       <div class="about">
         <button class="arow" id="dataExport"><span class="aico">📤</span><span class="alab">匯出備份檔</span><span class="achev">›</span></button>
         <button class="arow" id="dataImport"><span class="aico">📥</span><span class="alab">從備份檔匯入</span><span class="achev">›</span></button>
@@ -645,7 +483,7 @@ details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
       <div class="foldbody" id="aboutBody" hidden>
       <div class="aboutcard">
         <div class="alogo">精準進貨</div>
-        <div class="atag">全台蔬果批發行情＋跨市場比價找便宜進貨<br>價格採農業部公開行情、天氣採中央氣象署資料</div>
+        <div class="atag">每天的蔬果批發價，自動算好成本和賣價<br>價格採農業部公開行情、天氣採中央氣象署資料</div>
       </div>
       <div class="about">
         <a class="arow" id="aFeedback">
@@ -665,6 +503,7 @@ details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
       </div>
     </div>
 
+    <p class="ver" id="updated"></p>
     <p class="ver" id="verLabel"></p>
   </div>
 </div>
@@ -673,13 +512,15 @@ details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
   <div class="sheet faqsheet" role="dialog" aria-label="常見問題">
     <h2>常見問題 <button class="close" id="closeFaq" aria-label="關閉">✕</button></h2>
     <div class="faqitem"><div class="faqq"><b>Q</b>價格資料多久更新？</div>
-      <div class="faqa">批發行情每日約 3 次（早/午/傍晚）自動抓農業部「農產品交易行情」；颱風與雨量每 30 分鐘更新。抓不到時會顯示示範資料，不會白畫面。</div></div>
+      <div class="faqa">批發行情每天早上到中午每小時抓一次農業部「農產品交易行情」。「我的貨」最上面會寫是哪一天的價；農業部那邊故障時會停在前幾天，並提醒你已經幾天沒有新價格。</div></div>
+    <div class="faqitem"><div class="faqq"><b>Q</b>果農、菜農的價格怎麼算的？</div>
+      <div class="faqa">只有批發價是公開資料，其他都從它算：<br>・農民送市場實拿＝批發價扣手續費、再扣運費紙箱<br>・你去市場買的成本＝批發價加手續費<br>・直接跟農民買＝這兩個數字中間，兩邊都比去市場划算<br>・你要賣＝成本再加幾成<br>手續費、運費、加成先放估計值，按「改費用」改成你實際付的，改一次就記住。</div></div>
     <div class="faqitem"><div class="faqq"><b>Q</b>比價最便宜的市場，進貨就一定划算嗎？</div>
-      <div class="faqa">跨市場比價用農業部公開「批發行情」，僅供參考。實際進貨還要看運費、批量、品質與當日現場，最終請依你的經驗判斷。抓不到當日資料時會顯示示範資料。</div></div>
+      <div class="faqa">跨市場比價用農業部公開「批發行情」，僅供參考。實際進貨還要看運費、批量、品質與當日現場，最終請依你的經驗判斷。</div></div>
     <div class="faqitem"><div class="faqq"><b>Q</b>為什麼有些菜/水果查不到價格？</div>
       <div class="faqa">只顯示該市場當日「實際有成交」的品項；葉菜市場多半只有葉菜，大市場才有整排水果。批發名稱與農業部不符者（如部分作物）也會查不到，屬正常。</div></div>
     <div class="faqitem"><div class="faqq"><b>Q</b>我的設定資料會上傳嗎？</div>
-      <div class="faqa">不會。市場、關注品項、地區與所有設定只存在你這支手機（瀏覽器本機），我們沒有帳號、不收集也不上傳個人資料。詳見隱私權政策。</div></div>
+      <div class="faqa">不會。市場、我的貨、費用與所有設定只存在你這支手機（瀏覽器本機），我們沒有帳號、不收集也不上傳個人資料。詳見隱私權政策。</div></div>
     <div class="faqitem"><div class="faqq"><b>Q</b>要付費或申請帳號嗎？</div>
       <div class="faqa">完全免費、免帳號、免登入，打開就能用。可加到手機主畫面像 App 一樣使用，離線也能看最後一次的資料。</div></div>
   </div>
@@ -700,11 +541,21 @@ details.cmpbt p{margin:.45rem 0 0;line-height:1.55;}
 /* 共用演算法放在 core.js（兩支 App 同一份內容、有單元測試）：這裡直接取用，不再各寫一份 */
 const {doyOf,weekOf,median,pctile,sortedEntries,mergeSeries,toLunar}=Core;
 /* ══════ 基礎 ══════ */
-const VERSION="v1.8.2";
+const VERSION="v1.8.3";
 /* 版本更新紀錄（最新在最上面）。未來每次改版就在陣列最前面新增一筆：
    {v:版本, date:"YYYY-MM-DD", title:"一句話重點", items:[本次更新條列…]}。
    會顯示在「設定→關於 App→更新內容」，改版後第一次開啟也會自動彈一次本版。 */
 const CHANGELOG=[
+  {v:"v1.8.3", date:"2026-12-24", title:"大改版：我的貨、價格自動算、淺色大字", items:[
+    "【改版】打開就是「我的貨」：只列你在賣的，一列一樣，名稱用平常講的（芭樂、柳丁、高麗菜）。你原本勾選的品項都還在。",
+    "【改版】「全部」變成大圖格：點一下加入、再點一下拿掉，常賣的排前面，也可以打字找。",
+    "【新增】點一樣進去，自動算好四個價：農民送市場實拿、你去市場買的成本、直接跟農民買的合理價、你要賣多少。按「改費用」改成你實際的手續費、運費、加幾成，改一次就記住。",
+    "【改版】品種改成大按鈕，直接點，不用下拉選單。",
+    "【改版】整個 App 改成淺色底、字更大，在市場大太陽下也看得清楚。",
+    "【新增】最上面寫清楚是哪一天的批發價；好幾天沒有新價格時會提醒你。",
+    "【調整】K 線、12 個月、檢查開價、目標價、零售價收進「看走勢」；跨市場比價在「看走勢」和設定裡。",
+    "【拿掉】「今天進貨參考」、排序選單（目標價到了會直接寫在那一列）。",
+  ]},
   {v:"v1.8.2", date:"2026-11-02", title:"目標價提醒、月份圖加到貨量 🎯", items:[
     "【新增】目標價：在「我的品項」的詳細頁填想進貨的價錢，打開 App 時「今天進貨參考」會寫「已到價」或「還差幾元」。只存在你的手機，備份會一起匯出。",
     "【新增】詳細頁多「一年百分位」（今天的價格在近一年排在哪裡）和「到貨量比」（近兩週的到貨量是平常的幾倍），點開有說明。",
@@ -798,14 +649,10 @@ const CHANGELOG=[
     "純網頁 App：免費、免帳號、可加到主畫面、離線可用、不收集個人資料。",
   ]},
 ];
-/* 精準進貨（商人版）：批發行情＋跨市場比價找便宜進貨。此 repo 已為商人版專用，
-   農夫版（精準務農）田區搶收/採收預判相關程式與資料已移除。 */
-const APP="merchant";
 const APP_NAME="精準進貨";
 /* 部署在 repo 子目錄(/Fruit/merchant/)：基底取「目前頁面所在目錄」，不能只取 repo 根(否則會讀到精準務農的 JSON) */
 function resolveGhBase(){const {origin,pathname,hostname}=location;
   if(hostname.endsWith("github.io")){const s=pathname.split("/").filter(Boolean);if(s.length&&s[s.length-1].indexOf(".")>=0)s.pop();return origin+(s.length?"/"+s.join("/"):"");}return ".";}
-function mean(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}
 function pad(n){return String(n).padStart(2,"0");}
 function todayISO(){const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
 function addDaysISO(iso,n){const [Y,M,D]=iso.split("-").map(Number);const d=new Date(Date.UTC(Y,M-1,D));d.setUTCDate(d.getUTCDate()+n);
@@ -816,7 +663,6 @@ function daysBetween(a,b){return (Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:0
 const S={
   /* 精準進貨（商人版）預設：字體小、果菜市場台中、天氣預報地區台中市 */
   get fs(){return localStorage.getItem("jb_fs")||"s";}, set fs(v){localStorage.setItem("jb_fs",v);},
-  get role(){return APP;}, set role(v){/* 單一身分 App：角色固定為 APP，不可切換 */},
   get market(){return localStorage.getItem("jb_market")||"台中";}, set market(v){localStorage.setItem("jb_market",v);},
   get unit(){return localStorage.getItem("jb_unit")||"kg";}, set unit(v){localStorage.setItem("jb_unit",v);},
   get region(){return localStorage.getItem("jb_region")||"台中市";}, set region(v){localStorage.setItem("jb_region",v);},
@@ -834,21 +680,6 @@ function cropMap(){return (INDEX&&INDEX.crop_map)||{};}
 function cropCats(){return (INDEX&&INDEX.categories)||{};}
 const FRUIT_FALLBACK=new Set(["香蕉","鳳梨","西瓜","木瓜","芒果","蓮霧","芭樂","番石榴","葡萄","柳丁","椪柑","火龍果","荔枝","龍眼","番茄","釋迦","梨","桃","李","柚","文旦","甜柿","棗","楊桃","哈密瓜","香瓜","荖葉","草莓","百香果","酪梨","蘋果"]);
 function cropCat(disp){const c=cropCats()[disp];if(c)return c;for(const f of FRUIT_FALLBACK)if(disp.includes(f))return "水果";return "蔬菜";}
-/* 細部類型（供設定「我的品項」依類型排序分群） */
-const VEG_TYPES=[["葉菜類",["白菜","青江","菠菜","芥藍","蕹菜","空心菜","油菜","莧菜","茼蒿","芹菜","地瓜葉","甘藷葉","甘薯葉","薯葉","萵苣","A菜","油麥","皇宮菜","川七","芥菜","榨菜","韭","蔥","香菜","芫荽","紅鳳菜","龍鬚","過貓","山蘇","莧","蕨","九層塔","茴香","西洋菜","香椿","巴西利","人參葉","塌棵","菾","大心菜","石蓮","金針","洛神","茼","萵"]],
-  ["甘藍花菜",["甘藍","高麗","包心白","結球白","花椰","青花","白花"]],
-  ["瓜果菜",["瓜","茄","椒","番茄","蕃茄","玉米","秋葵","蒲","匏","菱"]],
-  ["根莖類",["蘿蔔","洋蔥","馬鈴薯","芋","薑","牛蒡","山藥","蓮藕","藕","筍","蒜","甜菜根","甘薯","地瓜","番薯","薯蕷","百合","蕎頭","蕗蕎"]],
-  ["豆菜類",["豆","花生","芽菜"]],["菇菌類",["菇","菌","木耳","蕈","銀耳","海菜"]]];
-const FRUIT_TYPES=[["瓜類",["西瓜","香瓜","哈密瓜","美濃瓜","洋香瓜","瓜"]],
-  ["柑橘類",["柑","橘","橙","柳丁","檸檬","柚","文旦","萊姆"]],
-  ["核果類",["桃","李","梅","棗","櫻桃","枇杷","杏","橄欖"]],
-  ["漿果葡萄",["葡萄","草莓","藍莓","桑葚","桑椹","石榴"]],
-  ["熱帶水果",["芒果","鳳梨","香蕉","木瓜","火龍果","紅龍果","芭樂","番石榴","蓮霧","百香果","釋迦","楊桃","榴槤","椰","酪梨","荔枝","龍眼","山竹","紅毛丹","波蘿蜜","菠蘿蜜","黃金果","蛋黃果","奇異果","甘蔗","番茄"]],
-  ["梨蘋柿",["梨","蘋果","柿"]]];
-function cropType(c){const groups=cropCat(c)==="水果"?FRUIT_TYPES:VEG_TYPES;
-  for(let i=0;i<groups.length;i++){if(groups[i][1].some(k=>c.includes(k)))return {order:i,label:groups[i][0]};}
-  return {order:99,label:"其他"};}
 async function loadIndex(){
   try{const r=await fetch(`${resolveGhBase()}/prices_index.json`,{cache:"no-cache"});if(!r.ok)throw 0;
     const j=await r.json();if(!j||!j.crop_map||!Array.isArray(j.markets)||!j.markets.length)throw 0;
@@ -900,10 +731,10 @@ async function loadRetail(){try{const r=await fetch(`${resolveGhBase()}/retail.j
 function retailHTML(disp,pv){const it=RETAIL&&RETAIL.items[wholesaleOf(disp)||disp];if(!it||!it.length||!pv)return "";
   const cur=new Date();const age=ym=>(cur.getFullYear()-(+ym.slice(0,4)))*12+(cur.getMonth()+1-(+ym.slice(5,7)));
   const L=it.slice(0,3);
-  return `<div class="retail">🏷️ 零售參考（臺北市公有市場）：`+L.map(x=>`${x.item} <b>${pxU(x.latest[1]/0.6).toFixed(0)}</b> ${unitU()}（${x.latest[0]}）`).join("、")+
-    `<small>零售大約是台北一批發的 `+L.map(x=>`${L.length>1?x.item+" ":""}${x.mult} 倍（中間一半 ${x.lo}～${x.hi} 倍）`).join("、")+
+  return `<details class="more retail"><summary>市場零售大概賣多少</summary><p>臺北市公有市場零售：`+L.map(x=>`${x.item} <b>${pxU(x.latest[1]/0.6).toFixed(0)}</b> ${unitU()}（${x.latest[0]}）`).join("、")+
+    `</p><small>零售大約是台北一批發的 `+L.map(x=>`${L.length>1?x.item+" ":""}${x.mult} 倍（中間一半 ${x.lo}～${x.hi} 倍）`).join("、")+
     `。回測：零售價很少跟著批發變動，定價直接參考上面的零售價（誤差中位數 8～15%）比用批發價×倍數換算（約 21%）準。`+
-    (L.some(x=>age(x.latest[0])>3)?"⚠ 零售資料月份較舊，僅供參考":"")+`</small></div>`;}
+    (L.some(x=>age(x.latest[0])>3)?"⚠ 零售資料月份較舊，僅供參考":"")+`</small></details>`;}
 async function loadForecast(){
   try{const r=await fetch(`${resolveGhBase()}/weather_forecast.json`,{cache:"no-cache"});if(!r.ok)throw 0;
     const j=await r.json();if(!(j&&j.counties&&typeof j.counties==="object"))return {counties:{}};
@@ -943,19 +774,13 @@ function wholesaleOf(d){return cropMap()[d];}
 function seriesFor(d){const w=wholesaleOf(d);return (w&&MDATA[MARKET]&&MDATA[MARKET][w])||{};}
 function availableCrops(){const d=MDATA[MARKET]||{};return Object.keys(cropMap()).filter(disp=>{const w=cropMap()[disp];
   return d[w]&&Object.values(d[w]).some(v=>v&&v.avg>0);});}
-/* 預設看板：葉菜農常看的葉菜優先(若該市場有)，再補成交量最大者；避免大市場一次列上百種。
-   完整清單可用搜尋框或設定勾選。 */
-const COMMON_VEG=["青江白菜","青江菜","小白菜","菠菜","芥藍菜","蕹菜","空心菜","油菜","莧菜","茼蒿",
-  "芹菜","地瓜葉","甘藷葉","甘藍","包心白菜","包心白","萵苣(A菜)","A菜","芥菜","油麥菜","皇宮菜"];
-function defaultWatch(){const av=availableCrops();const lat=(INDEX&&INDEX.latest&&INDEX.latest[MARKET])||{};
-  const q=c=>{const w=cropMap()[c];return (lat[w]&&lat[w].qty)||0;};
-  const veg0=av.filter(c=>cropCat(c)==="蔬菜");
-  const commonV=COMMON_VEG.filter(c=>veg0.includes(c));                       // 該市場有的常見葉菜
-  const veg=[...commonV,...veg0.filter(c=>!commonV.includes(c)).sort((a,b)=>q(b)-q(a))].slice(0,10);
-  const fruit=av.filter(c=>cropCat(c)==="水果").sort((a,b)=>q(b)-q(a)).slice(0,6);
-  return [...veg,...fruit];}
+/* 還沒自己選過時先放到貨量最大的幾樣：水果 6、蔬菜 4（一個畫面捲一下看得完，其餘到「全部」挑） */
+function defaultWatch(){const av=availableCrops(),lat=(INDEX&&INDEX.latest&&INDEX.latest[MARKET])||{};
+  const q=c=>+((lat[cropMap()[c]]||{}).qty)||0;
+  const top=(cat,n)=>av.filter(c=>cropCat(c)===cat).sort((a,b)=>q(b)-q(a)).slice(0,n);
+  return [...top("水果",6),...top("蔬菜",4)];}
 function watchCrops(){let w=S.watch(MARKET);const av=availableCrops();if(!Array.isArray(w))return defaultWatch();return w.filter(c=>av.includes(c));}  /* 未設定→預設常用；設定後為精確集合 */
-/* 水果品項/品種多、插圖難精準 → 改用放大鏡，點了直接 Google 圖片搜尋看實際照片（零版權，不自存圖） */
+/* 看照片直接連 Google 圖片搜尋（零版權，不自存圖） */
 function cropSearchURL(crop,variety){const q=(variety&&variety!==crop)?`${variety} ${crop}`:crop;
   return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;}
 const CROP_TIP={
@@ -999,16 +824,6 @@ function cropTip(c,variety){if(variety&&VAR_TIP[variety])return VAR_TIP[variety]
   return CROP_TIP[c]||(cropCat(c)==="水果"
   ?"選果色勻稱、蒂頭新鮮、無壓傷破損、拿起有重量、有果香者較佳。"
   :"選色澤鮮亮、外觀完整無枯黃腐爛、莖葉挺實、拿起有重量者較新鮮。");}
-/* 縮圖照片：有真實照片時放 imgs/ 下、於此對照(檔名)；沒有就用 emoji。可逐步補齊 */
-const CROP_PHOTO={};   // 例：{ 芒果:"imgs/mango.jpg", 愛文:"imgs/mango-aiwen.jpg" }
-function cropPhoto(crop,variety){return CROP_PHOTO[variety]||CROP_PHOTO[crop]||"";}
-function openCropInfo(crop,label){const nm=label&&label!==crop?`${crop}·${label}`:crop;
-  document.getElementById("ciName").textContent=nm;
-  document.getElementById("ciTip").textContent=cropTip(crop,label);
-  const sc=document.getElementById("ciSearch");if(sc){sc.href=cropSearchURL(crop,label);
-    sc.textContent=(cropCat(crop)==="水果")?"🔍 用 Google 查詢「"+(label&&label!==crop?label:crop)+"」實際照片":"🔍 用 Google 搜尋實際照片";}
-  document.getElementById("cropInfo").classList.add("on");}
-function closeCropInfo(){document.getElementById("cropInfo").classList.remove("on");}
 /* 主要品種：多品種作物的卡片、排序、摘要都用它，不再用「綜合」均價——各品種混在一起平均
    （例：西瓜大果 11 元、小果 5 元，綜合 8.6 元兩邊都不像），使用者覺得會誤會（2026-10-31）。
    優先用後端摘要的 m（近 90 天成交量最大的品種）；舊資料沒有 m，就用最近交易日成交量最大的（「其他」「進口」不算）。 */
@@ -1023,6 +838,9 @@ function mainVar(disp){if(varietyLabels(disp).length<2)return null;
   return best||labs[0];}
 /* 名稱旁加常用俗名：番石榴(芭樂)、甘藍(高麗菜)（對照表在 core.js COMMON，兩支 App 共用） */
 function nameHTML(disp){const a=Core.commonOf(wholesaleOf(disp)||disp);return a?`${disp}<small class="alias">(${a})</small>`:disp;}
+/* 大字用的名字：平常講的俗名（芭樂、柳丁、高麗菜）。這幾樣批發名比俗名更多人講，維持原名 */
+const KEEP_NAME=new Set(["南瓜","絲瓜","馬鈴薯","芥菜","胡瓜"]);
+function bigName(disp){const w=wholesaleOf(disp)||disp;return (!KEEP_NAME.has(w)&&Core.commonOf(w))||disp;}
 function nameText(disp){const a=Core.commonOf(wholesaleOf(disp)||disp);return a?`${disp}(${a})`:disp;}
 /* 看板摘要（後端 price_core 用完整序列算好）：品種不必先下載品種歷史就能顯示價格 */
 function sumFor(disp,variety){const s=MSUM[MARKET];if(!s)return null;const c=s[wholesaleOf(disp)];if(!c)return null;
@@ -1032,23 +850,12 @@ function priceView(disp,variety){const es=sortedEntries(variety?variantSeries(di
   const sm=sumFor(disp,variety);
   if(sm&&sm.l&&(!es.length||es[es.length-1][0]<=sm.d)){
     // 只給數字（比近 90 天中位數 ±%），不再轉成「偏貴／偏便宜」字樣（2026-10-31 使用者要求拿掉）
-    const last=[sm.d,sm.l];const diff=(sm.r!=null?sm.r-1:0)*100;const stale=Math.round(daysBetween(sm.d,todayISO()));
+    const last=[sm.d,sm.l];const diff=(sm.r!=null?sm.r-1:0)*100;const stale=Math.round(daysBetween(sm.d,marketDay()));
     return {es:es.length?es:[last],last,avg:sm.l.avg,date:sm.d,diff,stale,week:sm.w,sr:sm.sr,thin:!!sm.q,qr:(sm.qr!=null?sm.qr:null)};}
   if(!es.length)return null;const last=es[es.length-1];
   const base=median(es.slice(-90).map(e=>e[1].avg));const diff=base?((last[1].avg-base)/base*100):0;
-  const stale=Math.round(daysBetween(last[0],todayISO()));
+  const stale=Math.round(daysBetween(last[0],marketDay()));
   return {es,last,avg:last[1].avg,date:last[0],diff,stale,week:null,sr:null,thin:false,qr:null};}
-/* 漲跌：優先「較上週」（7～11 天前那段的價；冷門品項那段沒成交就不硬比），沒有才退回「較上一筆」 */
-function chgInfo(pv){let p=null,lbl="";
-  if(pv&&pv.week!=null){p=pv.week;lbl="較上週";}
-  else if(pv&&pv.es&&pv.es.length>1){const prev=pv.es[pv.es.length-2][1].avg;p=prev?(pv.avg-prev)/prev*100:0;}
-  if(p==null)return {dcls:"mid",arr:"",txt:"",lbl:"",pct:null};
-  const dcls=p>0.05?"up":p<-0.05?"dn":"mid";
-  return {dcls,arr:dcls==="up"?"▲":dcls==="dn"?"▼":"＝",txt:(p>=0?"+":"")+p.toFixed(1)+"%",lbl,pct:p};}
-/* 量能小標：只在明顯偏少/偏多時出現（回測：量縮不能預測之後會跌，所以只當「這個價是怎麼來的」的說明） */
-function qrChip(pv){if(!pv||pv.qr==null||pv.stale>14)return "";const q=Math.round(pv.qr*100);
-  if(pv.qr<=0.5)return ` <span class="qchip lo" title="近 3 日成交量是平常（近 90 天）的 ${q}%">量少 ${q}%</span>`;
-  if(pv.qr>=1.3)return ` <span class="qchip hi" title="近 3 日成交量是平常（近 90 天）的 ${q}%">量多 ${q}%</span>`;return "";}
 function cmpLineHTML(pv){
   const f=x=>(x>=0?"+":"")+x.toFixed(0)+"%";
   return `比近 90 天中位數 <b>${f(pv.diff)}</b>`+
@@ -1067,39 +874,26 @@ function variantSeries(disp,label){const v=variantRaw(disp)[label];if(!v)return 
 
 /* ══════ 事件（節慶影響菜價；颱風/寒流/大雨事件待接天氣歷史） ══════ */
 const FESTIVALS=Core.festivals(2020,2035);   // 自動產生：春節/清明/端午/中元/中秋/冬至（舊版寫死到 2026-09-25 就沒了）
-const FEST=Object.fromEntries(FESTIVALS);
 // 真實天氣事件標記樣式（date -> [{type,label}]，由 loadEvents 填入）
 let WEVENTS={};
 const WEV_STYLE={typhoon:{g:"🌀",c:"#B7472A"},rain:{g:"🌧",c:"#3B7DD8"},cold:{g:"❄",c:"#57B0C9"}};
-let QDATA=[],QGEO=null,QANNO=[],TF="D",CAT="水果";  // 水果排第一個，預設也選它（否則亮的是第二顆按鈕，像壞掉）
-let UNIT=S.unit,MKTMODE="list",DETAIL=null,SEARCH="",CURVAR=null,PICK=null,NAV=[],NAV_MUTE=0;   // NAV＝上一頁紀錄（見 goBack）   // 公斤/台斤、列表/詳細、詳細頁作物、搜尋、目前品種、展開品種下拉的作物
+let QDATA=[],QGEO=null,QANNO=[],TF="D",CAT="水果";
+let UNIT=S.unit,MKTMODE="list",DETAIL=null,SEARCH="",CURVAR=null,NAV=[],NAV_MUTE=0,LIVE=false;   // MKTMODE＝list 我的貨／detail 價格頁／trend 看走勢；NAV＝上一頁紀錄（見 goBack）
 const TF_LABEL={D:"日",W:"週",M:"月"};
 /* ── 單位：1 台斤 = 0.6 公斤 ── */
 function unitF(){return UNIT==="tai"?0.6:1;}
 function unitU(){return UNIT==="tai"?"元/台斤":"元/公斤";}
 function pxU(v){return v*unitF();}
-function unitToggleHTML(id){return `<div class="unitseg" id="${id}">`+
-  ["kg","tai"].map(u=>`<button data-u="${u}" class="${UNIT===u?'on':''}">${u==='kg'?'公斤':'台斤'}</button>`).join("")+`</div>`;}
-function bindUnitToggle(el){if(!el)return;el.querySelectorAll("button").forEach(b=>b.onclick=()=>setUnit(b.dataset.u));}
-function setUnit(u){if(u===UNIT)return;UNIT=u;S.unit=u;
-  if(MKTMODE==="detail"&&DETAIL)renderDetail(DETAIL,CURVAR);else renderBoard();}
-/* ── 果級價格帶：把當日拍賣「上價/中價/下價」呈現為大小分級的價格帶 ──
-   政府「農產品交易行情」最細只到品種、沒有逐一大小果價；但每個品項/品種每天都有
-   上價(較大/優)、中價、下價(較小/次)，正好當作「大果↔小果」的價格帶。實際大小分級標準各品種不同。
-   detail=true：詳細頁一律顯示並附說明；看板卡片只在高低差夠明顯(≥25%)才顯示，保持清爽。 */
-function gradeLabels(disp){return cropCat(disp)==="水果"?["大果","一般","小果"]:["大","一般","小"];}
-function gradeBandHTML(disp,rec,detail){
+function setUnit(u){UNIT=u;S.unit=u;if(MKTMODE==="list")renderBoard();else drawDetail();}
+/* ── 大小價格：當日拍賣「上價/中價/下價」當成大果↔小果的參考 ──
+   政府「農產品交易行情」最細只到品種、沒有逐一大小果價；實際大小分級標準各品種不同，所以附說明。 */
+function gradeBandHTML(disp,rec){
   if(!rec)return"";
   const hi=rec.high,lo=rec.low,mid=(rec.mid!=null?rec.mid:rec.avg);
-  if(hi==null||lo==null||!(hi>0)||!(lo>0)||hi<=lo)return"";
-  if(!detail&&hi<lo*1.25)return"";
-  const L=gradeLabels(disp);
-  const band=`<div class="gband" title="大小分級各品種標準不同；此為市場當日拍賣上價(較大/優)～下價(較小/次)的價格帶">`
-    +`<span class="gb hi"><i>${L[0]}</i><b class="mono">${pxU(hi).toFixed(1)}</b></span>`
-    +`<span class="gb md"><i>${L[1]}</i><b class="mono">${pxU(mid).toFixed(1)}</b></span>`
-    +`<span class="gb lo"><i>${L[2]}</i><b class="mono">${pxU(lo).toFixed(1)}</b></span>`
-    +`<span class="gb-u">${unitU()}</span></div>`;
-  return detail?band+`<div class="gnote">「${L[0]}／${L[2]}」為當日拍賣上價（較大／優）～下價（較小／次）；實際大小分級標準各品種不同，僅供參考。</div>`:band;
+  if(!(hi>0)||!(lo>0)||hi<=lo)return"";
+  const L=cropCat(disp)==="水果"?["大果","一般","小果"]:["大","一般","小"];
+  return `<div class="gband">`+[[L[0],hi],[L[1],mid],[L[2],lo]].map(([n,v])=>`<span class="gb"><i>${n}</i><b class="mono">${pxU(v).toFixed(1)}</b></span>`).join("")+
+    `</div><div class="gnote">${L[0]}、${L[2]}＝當天拍賣的上價、下價（${unitU()}）；各品種大小標準不同，僅供參考。</div>`;
 }
 /* ── 農曆（base=2020 正月初一；涵蓋 2020–2035，已對照參考行情/節氣校驗） ── */
 /* 農曆換算在 core.js（toLunar；並修正舊版「閏月的下一個月也被標成閏月」的錯誤） */
@@ -1128,43 +922,35 @@ function annoHTML(annos){
     return `<div class="anno"><span class="ae">${a.g}</span><span class="ad">${a.date.slice(5)}</span><span class="al">${a.label}</span><span class="ap ${cls}">${s}${a.pct.toFixed(0)}%</span></div>`;}).join("");
 }
 
-/* ══════ 行情看板 ══════ */
-// 分類切換的顯示依「該市場實際有賣什麼」（availableCrops），葉菜市場只有蔬菜→不顯示切換
-/* 水果排在蔬菜前面（2026-10-31 使用者要求：看板、比價、設定都一樣） */
+/* ══════ 我的貨／全部／價格頁 ══════
+   2026-12-24 改版（使用者要求：用商人、年紀大的人的角度設計，挑品種要方便、價格自動算、功能不要複雜）：
+   ・「我的貨」只放自己在賣的，一列一樣、俗名當大字；「全部」是大圖格，點一下加入、再點拿掉。
+   ・點一樣 → 價格頁：品種是大按鈕（不是下拉），批發價／農民實拿／你的成本／直接跟農民買／你要賣 一次算好。
+   ・K 線、12 個月、報價檢查、目標價、零售參考、逐日明細都收進「看走勢」。 */
+/* 水果排在蔬菜前面（2026-10-31 使用者要求：我的貨、全部、比價都一樣） */
 const CAT_ORDER=["水果","蔬菜"];
-function marketCats(){const set=new Set(availableCrops().map(cropCat));return CAT_ORDER.filter(c=>set.has(c));}
-function renderCatbar(){
-  const bar=document.getElementById("catbar");if(!bar)return;
-  const present=marketCats();
-  if(present.length<=1){bar.style.display="none";bar.innerHTML="";return;}
-  if(!present.includes(CAT))CAT=present[0];
-  bar.style.display="flex";
-  bar.innerHTML=present.map(c=>`<button data-c="${c}" class="${c===CAT?'on':''}">${c==='蔬菜'?'🥬 蔬菜':'🍉 水果'}</button>`).join("");
-  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{CAT=b.dataset.c;renderBoard();});
-}
-function boardList(){
-  const q=SEARCH.trim().toLowerCase();   // 以 trim 判斷：純空白不算搜尋（否則 includes("") 會撈出全部品項）
-  if(q){return availableCrops().filter(d=>Core.nameHit(d,q)!==null).sort();}   // 含俗名（高麗菜→甘藍）   // 搜尋跨全部品項、不分蔬果
-  const w=watchCrops();return marketCats().length<=1?w:w.filter(d=>cropCat(d)===CAT);
-}
-/* 看板排序：預設＝我的品項順序；其餘依較上週漲跌、成交量（非當季的排最後） */
-const SORT_KEY="jb_sort";
-/* 2026-10-31 使用者要求拿掉偏貴／偏便宜（回測準度只有 57～59%，會讓人誤會）→ 排序只留事實：漲跌、成交量 */
-const SORTS=[["","預設順序"],["up","較上週漲最多"],["dn","較上週跌最多"],["qty","成交量最大"]];
-function boardSort(){let k="";try{k=localStorage.getItem(SORT_KEY)||"";}catch(e){}return SORTS.some(x=>x[0]===k)?k:"";}
-function sortBoard(arr,pvOf){const k=boardSort();if(!k)return arr;
-  const val=x=>{const pv=pvOf(x);if(!pv||pv.stale>14)return null;
-    if(k==="up"||k==="dn")return chgInfo(pv).pct;return (pv.last&&pv.last[1].qty)||0;};
-  const dir=k==="dn"?1:-1;
-  return arr.map(x=>[x,val(x)]).sort((a,b)=>((a[1]==null)-(b[1]==null))||(a[1]==null?0:dir*(a[1]-b[1]))).map(p=>p[0]);}
+function catBtnsHTML(cats,cur){return cats.map(c=>`<button type="button" data-c="${c}" class="${c===cur?"on":""}" aria-pressed="${c===cur}">${c}</button>`).join("");}
+/* 每日更新的市場「最新交易日」：判斷某樣東西多久沒到貨要跟它比，不能跟今天比——
+   2026-12 行情主機斷線 4 天，跟今天比會把所有東西都說成「好幾天沒成交」 */
+function marketDay(){const l=(INDEX&&INDEX.latest&&INDEX.latest[MARKET])||{};
+  return Object.values(l).reduce((m,c)=>(c&&c.date>m)?c.date:m,"")||todayISO();}
+function dayCh(iso){return `${+iso.slice(5,7)} 月 ${+iso.slice(8)} 日`;}
+/* 價格是哪一天的、舊了沒：以前行情停更時畫面看起來跟平常一樣，會拿好幾天前的價去進貨 */
+const OLD_WARN_DAYS=3;
+function dayLineHTML(){const d=marketDay(),n=Math.round(daysBetween(d,todayISO()));
+  const when=n<=0?"今天":n===1?"昨天":`${n} 天前`;
+  const tail=n<2?"":n<OLD_WARN_DAYS?"<br>之後還沒有新價格":`<br><b>已經 ${n} 天沒有新價格</b>，進貨前先問市場`;
+  return `<p class="dayline${n>=OLD_WARN_DAYS?" old":""}"><strong>${dayCh(d)}</strong>（${when}）批發價，每${UNIT==="tai"?"台斤":"公斤"}${tail}</p>`;}
 /* 今日休市：後端從 API 的「休市」列收集各市場休市日（例：西螺週日），避免把「今天沒行情」誤會成資料壞了 */
-/* 每日摘要：只講事實——較上週漲跌最多的、成交量明顯少／多的，＋跟產地西螺同品種比價（使用者貼的台中進貨流程）。
-   2026-10-31 拿掉「比平常便宜、適合多進」這類判斷（回測準度只有 57～59%，使用者覺得會誤會）。
-   多品種作物用主要品種（不用綜合均價）；成交量太小或超過 7 天沒成交的不列。 */
-const DIGEST_KEY="jb_digest";
-/* ── 目標價（2026-11-02）：我的品項可各設一個想進貨的價，打開 App 時在「今天進貨參考」寫「已到價／還差 X 元」──
+function closedNoteHTML(){const ent=((INDEX&&INDEX.markets)||[]).find(m=>m.name===MARKET);
+  return ((ent&&ent.closed)||[]).includes(todayISO())?`<p class="closedbar">今天${MARKET}市場休市</p>`:"";}
+/* 「▼ 比上週少 22%」：只寫漲跌事實，不寫貴或便宜（2026-10-31 使用者要求） */
+function weekHTML(pv){if(!pv||pv.week==null)return "";const p=Math.round(pv.week);
+  return p===0?`<span class="wk mid">跟上週一樣</span>`:`<span class="wk ${p>0?"up":"dn"}">${p>0?"▲ 比上週多":"▼ 比上週少"} ${Math.abs(p)}%</span>`;}
+function fitCls(name){const n=[...name].length;return n>6?" x2":n>4?" x1":"";}   // 名字長的字縮小，不折行、不擠掉價格
+
+/* ── 目標價（2026-11-02）：我的貨可各設一個想進貨的價，到價時首頁那一列會寫 ──
    只存在這支手機：localStorage jb_target_市場＝{key:{c:品項,v:品種或null,p:元/公斤}}（jb_ 開頭，會跟著設定備份匯出）。
-   想法參考 midssinglin/taiwan-price 的「收藏到價」（該 repo 沒有授權條款，只借想法，程式自行撰寫）。
    私密瀏覽等存不進去時不當機：讀不到當作沒設、存不進去跳提示。 */
 const TGT_PREFIX="jb_target_";
 function tgtKey(disp,variety){return variety?`${disp}·${variety}`:disp;}
@@ -1175,233 +961,191 @@ function setTarget(disp,variety,perKg){const mk=MARKET,o=targets(mk),k=tgtKey(di
   if(perKg>0)o[k]={c:disp,v:variety||null,p:Math.round(perKg*100)/100};else delete o[k];
   try{if(Object.keys(o).length)localStorage.setItem(TGT_PREFIX+mk,JSON.stringify(o));else localStorage.removeItem(TGT_PREFIX+mk);return true;}
   catch(e){return false;}}
-/* 跟卡片同一個價（最新成交日均價）比。超過 7 天沒成交不說「已到價」：那是舊價，今天去不一定買得到 */
+/* 跟首頁同一個價（最新成交日均價）比。超過 7 天沒成交不說「已到價」：那是舊價，今天去不一定買得到 */
 function tgtStatus(pv,t){if(!pv||!(t>0))return null;
   if(pv.stale>7)return {cls:"old",txt:`${pv.stale} 天沒成交`};
   const d=pxU(pv.avg-t);
   return d<=0?{cls:"hit",txt:"已到價"}:{cls:"gap",txt:`還差 ${d<0.1?d.toFixed(2):d.toFixed(1)} 元`};}
-/* 只列「我的品項」裡設過目標價的（取消勾選的品項先不提醒，目標價保留，重新勾選就回來） */
-function targetRows(){const o=targets(),w=new Set(watchCrops()),out=[];
-  for(const k in o){const x=o[k];if(!x||!(x.p>0)||!w.has(x.c))continue;
-    const pv=priceView(x.c,x.v||undefined),st=tgtStatus(pv,x.p);if(!st)continue;
-    out.push({name:x.v?`${x.c}·${x.v}`:x.c,st,pv,t:x.p});}
+/* 首頁只寫「已到價」的（還差多少在看走勢裡看）。目標價可能設在主要品種以外的品種，所以要把這樣東西的每個目標都看過 */
+function targetHits(disp){const o=targets(),out=[];
+  for(const k in o){const x=o[k];if(!x||x.c!==disp||!(x.p>0))continue;const v=x.v||mainVar(disp)||undefined;
+    const st=tgtStatus(priceView(disp,v),x.p);if(st&&st.cls==="hit")out.push(`${v?v+" ":""}已到你的目標價 ${pxU(x.p).toFixed(1)}`);}
   return out;}
-function digestHTML(){
-  if(SEARCH.trim())return "";
-  const rows=[];for(const c of availableCrops()){const mv=mainVar(c);const pv=priceView(c,mv||undefined);
-    if(pv&&pv.stale<=7&&!pv.thin)rows.push({c,mv,name:mv?`${c}·${mv}`:c,p:pv});}
-  const tg=targetRows();
-  if(rows.length<3&&!tg.length)return "";
-  const day=[...rows.map(r=>r.p.date),...tg.map(r=>r.pv.date)].reduce((m,d)=>d>m?d:m,"");
-  let hidden="";try{hidden=localStorage.getItem(DIGEST_KEY)||"";}catch(e){}
-  if(hidden===day)return "";
-  const wk=rows.filter(r=>r.p.week!=null&&Math.abs(r.p.week)>=10);
-  const ups=wk.filter(r=>r.p.week>0).sort((a,b)=>b.p.week-a.p.week).slice(0,3);
-  const dns=wk.filter(r=>r.p.week<0).sort((a,b)=>a.p.week-b.p.week).slice(0,3);
-  const short=rows.filter(r=>r.p.qr!=null&&r.p.qr<=0.5).sort((a,b)=>a.p.qr-b.p.qr).slice(0,3);
-  const glut=rows.filter(r=>r.p.qr!=null&&r.p.qr>=1.3).sort((a,b)=>b.p.qr-a.p.qr).slice(0,3);
-  const fw=l=>l.map(r=>`${r.name}（${r.p.week>=0?"+":""}${r.p.week.toFixed(0)}%）`).join("、");
-  const fq=l=>l.map(r=>`${r.name}（${r.p.qr>=2?`平常的 ${Math.round(r.p.qr)} 倍`:`${Math.round(r.p.qr*100)}%`}）`).join("、");
-  const lines=[];
-  const ft=l=>l.map(r=>`${r.name} <b>${r.st.txt}</b>（${pxU(r.pv.avg).toFixed(1)}／目標 ${pxU(r.t).toFixed(1)}）`).join("、");
-  const tHit=tg.filter(r=>r.st.cls==="hit"),tGap=tg.filter(r=>r.st.cls==="gap"),tOld=tg.filter(r=>r.st.cls==="old");
-  if(tHit.length)lines.push(`🎯 目標價（${unitU()}）：${ft(tHit)}`);
-  if(tGap.length)lines.push(`🎯 ${tHit.length?"還沒到價":`目標價（${unitU()}）`}：${ft(tGap)}`);
-  if(tOld.length)lines.push(`🎯 最近沒成交：${tOld.map(r=>`${r.name}（${r.st.txt}）`).join("、")}`);
-  if(dns.length)lines.push(`📉 較上週跌最多：${fw(dns)}`);
-  if(ups.length)lines.push(`📈 較上週漲最多：${fw(ups)}`);
-  if(short.length)lines.push(`📦 成交量只有平常一半以下：${fq(short)}`);
-  if(glut.length)lines.push(`📦 成交量比平常多三成以上：${fq(glut)}`);
-  if(MARKET!=="西螺"){
-    /* 跟產地西螺比「同一個品種」（回測 E：母作物綜合價各市場品種組成不同，會把買到不同東西當成便宜）；
-       兩邊都沒分品種的作物才用母作物比。只列便宜 10% 以上、4 天內都有成交的。 */
-    const LV=(INDEX&&INDEX.latest_var)||{},LP=(INDEX&&INDEX.latest)||{};
-    const cmp=rows.map(({c,p})=>{const w=wholesaleOf(c)||c;const xv=(LV["西螺"]||{})[w]||{},hv=(LV[MARKET]||{})[w]||{};
-      let x,h,lab="";
-      if(Object.keys(xv).length||Object.keys(hv).length){lab=mainVariety(c);x=xv[lab];h=hv[lab];}
-      else{x=(LP["西螺"]||{})[w];h={avg:p.avg,date:p.date};}
-      if(!(x&&h&&x.avg>0&&h.avg>0&&x.date&&h.date&&Math.abs(daysBetween(x.date,h.date))<=CMP_FRESH_DAYS))return null;
-      return [lab&&lab!==c?`${c}·${lab}`:c,(x.avg-h.avg)/h.avg*100];})
-      .filter(v=>v&&v[1]<=-10).sort((a,b)=>a[1]-b[1]).slice(0,3);
-    if(cmp.length)lines.push(`🚚 西螺同品種比${MARKET}便宜：${cmp.map(([c,d])=>`${c}（${d.toFixed(0)}%）`).join("、")}（還沒扣運費）`);}
-  if(!lines.length)return "";
-  const md=`${+day.slice(5,7)}/${+day.slice(8)}`;
-  return `<div class="digest"><div class="dg-t">🧾 今天進貨參考（${MARKET} ${md}）`+
-    `<button class="dg-x" type="button" data-day="${day}" aria-label="這一天不再顯示">✕</button></div>`+
-    lines.map(l=>`<div class="dg-l">${l}</div>`).join("")+
-    `<div class="dg-n">${tg.length?"目標價＝你在詳細頁設的價，跟最新成交日均價比；":""}漲跌＝跟上週同一段時間比；成交量＝近 3 個交易日 vs 平常（近 90 天）。只是整理數字，不代表之後會漲或跌。</div></div>`;}
-function closedNoteHTML(){const ent=((INDEX&&INDEX.markets)||[]).find(m=>m.name===MARKET);const cl=(ent&&ent.closed)||[];
-  const t=todayISO();if(!cl.includes(t))return "";
-  return `<div class="closedbar">🛑 今天（${+t.slice(5,7)}/${+t.slice(8)} 週${weekdayCh(t)}）${MARKET}休市，以下是上一個交易日的行情。</div>`;}
-function sortBarHTML(){const k=boardSort();return `<div class="sortbar"><label>排序 <select id="bSort">${SORTS.map(([v,n])=>`<option value="${v}"${v===k?" selected":""}>${n}</option>`).join("")}</select></label></div>`;}
+
+/* ── 首頁：我的貨 ── */
 function renderBoard(){
-  // 顯示列表、隱藏詳細（若剛從詳細返回）
-  const ld=document.getElementById("mktDetail");if(ld)ld.style.display="none";
-  const ll=document.getElementById("mktList");if(ll)ll.style.display="";
-  renderCatbar();
-  const searching=!!SEARCH.trim();
-  const cb=document.getElementById("catbar");if(cb&&searching)cb.style.display="none";  // 搜尋時隱藏蔬果分類
-  const ml=document.getElementById("mktLabel");
-  if(ml){const names=marketNames();
-    ml.innerHTML=`<span class="mktselwrap"><select id="mktSelBoard" class="mktsel" aria-label="選擇果菜市場">`+
-      names.map(n=>`<option value="${n}"${n===MARKET?" selected":""}>${n}</option>`).join("")+
-      `</select></span> · 批發`;
-    const sb=ml.querySelector("#mktSelBoard");if(sb)sb.onchange=e=>switchMarket(e.target.value);}
-  const cs=document.getElementById("cropSearch");if(cs)cs.placeholder=`🔍 搜尋此市場 ${availableCrops().length} 種品項…`;
-  const ub=document.getElementById("unitbar");if(ub){ub.innerHTML=unitToggleHTML("ubSeg");bindUnitToggle(ub);}
-  const el=document.getElementById("board");el.innerHTML="";
-  el.insertAdjacentHTML("beforeend",sortBarHTML());const bsel=el.querySelector("#bSort");
-  if(bsel)bsel.onchange=e=>{try{localStorage.setItem(SORT_KEY,e.target.value);}catch(_){}renderBoard();};
-  const cnote=closedNoteHTML();if(cnote)el.insertAdjacentHTML("beforeend",cnote);
-  const dg=digestHTML();
-  if(dg){el.insertAdjacentHTML("beforeend",dg);const x=el.querySelector(".dg-x");
-    if(x)x.onclick=()=>{try{localStorage.setItem(DIGEST_KEY,x.dataset.day);}catch(_){}renderBoard();};}
-  const list=sortBoard(boardList(),c=>priceView(c,mainVar(c)||undefined));
-  if(!list.length){el.innerHTML=searching
-    ?`<div class="empty">找不到「${SEARCH.trim()}」。換個關鍵字，或此市場未交易該品項。</div>`
-    :'<div class="empty">此分類尚無品項。點右上 ⚙️ → 我的品項 → 新增，或用上方搜尋。</div>';return;}
-  if(searching){const hint=document.createElement("div");hint.className="searchhint";
-    hint.textContent=`搜尋結果 ${list.length} 筆（含未在清單的品項）`;el.appendChild(hint);}
-  // 卡片：左側名稱→(多品項)展開品種／(單品項)品項說明；右側價格→K線走勢
-  list.forEach(disp=>{
-    const vlabels=varietyLabels(disp);const hasVar=vlabels.length>=2;
-    const mv=hasVar?mainVar(disp):null;const pv=priceView(disp,mv||undefined);   // 多品種：顯示主要品種的實際價，不用綜合均價
-    const card=document.createElement("div");card.className="mcard";
-    const expanded=hasVar&&PICK===disp;
-    const leftHint=hasVar
-      ?`<span class="mc-exp">${expanded?"▴ 收合":"▾ 各品種價格"}</span>`
-      :`<span class="mc-info">ⓘ 說明</span>`;
-    let leftInner,rightInner,rightAction;
-    if(!pv){
-      leftInner=`<div class="mc-nm">${nameHTML(disp)}</div>${hasVar?`<div class="mc-vrow"><span class="mc-vhint">${vlabels.length} 品種</span></div>`:""}
-        <div class="mc-sub">${leftHint}</div>`;
-      rightInner=`<span class="mc-none">近期<br>無成交</span>`;rightAction=hasVar?(()=>{PICK=(PICK===disp?null:disp);renderBoard();}):null;
-    }else{
-      const ci=chgInfo(pv);const dcls=ci.dcls,arr=ci.arr;
-      const stale=pv.stale>14?`<span class="tag season">非當季·最後成交 ${pv.date.slice(5)}</span>`:"";
-      leftInner=`<div class="mc-nm">${nameHTML(disp)}</div>${hasVar?`<div class="mc-vrow"><span class="mc-vhint">${vlabels.length} 品種</span></div>`:""}
-        <div class="mc-sub">${stale}${qrChip(pv)}${leftHint}</div>`;
-      rightInner=`${mv?`<span class="mc-mv">主要品種·${mv}</span>`:""}<span class="mc-px"><span class="mc-v mono">${pxU(pv.avg).toFixed(1)}</span><span class="mc-u">${unitU()}</span></span>
-        <span class="mc-meta"><span class="mc-chg ${dcls} mono">${ci.lbl?`<small>${ci.lbl}</small>`:""}${arr}${ci.txt}</span></span>`;
-      // 價格那一側→K線：多品種開主要品種的 K線（不再有綜合 K線）；名稱那一側→展開各品種
-      rightAction=()=>openDetail(disp,mv||null);
-    }
-    card.innerHTML=`<button class="mc-left" type="button">${leftInner}</button>
-      <button class="mc-right${rightAction?"":" nolink"}" type="button">${rightInner}</button>${pv?gradeBandHTML(disp,pv.last[1]):""}`;
-    card.querySelector(".mc-left").onclick=()=>{
-      if(hasVar){PICK=(PICK===disp?null:disp);renderBoard();}else openCropInfo(disp,null);};
-    card.querySelector(".mc-right").onclick=rightAction||(()=>openCropInfo(disp,null));
-    el.appendChild(card);
-    // 展開：各品種各自一張卡（相關同群、但彼此分開）
-    if(expanded){const grp=document.createElement("div");grp.className="vgroup";
-      vlabels.forEach(l=>grp.appendChild(buildVarietyCard(disp,l)));
-      el.appendChild(grp);}
-  });
+  document.getElementById("mktDetail").style.display="none";
+  document.getElementById("mktList").style.display="";
+  const w=watchCrops(),list=CAT_ORDER.flatMap(cat=>w.filter(c=>cropCat(c)===cat)),day=marketDay();
+  const rows=list.map(disp=>{const mv=mainVar(disp),pv=priceView(disp,mv||undefined),nm=bigName(disp);
+    const sub=mv&&mv!==nm&&mv!==disp?mv:"";
+    const right=pv?`<span class="r-px mono">${pxU(pv.avg).toFixed(1)}</span>${pv.date===day?weekHTML(pv):`<span class="wk mid">${dayCh(pv.date)}的價</span>`}`
+      :`<span class="wk mid">最近沒成交</span>`;
+    return `<button type="button" class="row" data-c="${disp}"><span class="r-l"><span class="r-nm${fitCls(nm)}">${nm}</span>${sub?`<span class="r-sub">${sub}</span>`:""}`+
+      targetHits(disp).map(t=>`<span class="r-hit">${t}</span>`).join("")+`</span><span class="r-r">${right}</span></button>`;}).join("");
+  document.getElementById("board").innerHTML=(LIVE?"":`<p class="demobar" id="demoBar">連不上資料，下面是<b>示範數字</b>，不是真的價格</p>`)+
+    dayLineHTML()+closedNoteHTML()+(rows||`<div class="empty">還沒有選東西。按下面的黃色按鈕，把你在賣的加進來。</div>`)+
+    `<button type="button" class="bigbtn" id="goPick">＋ 加水果、蔬菜</button>`;
+  document.querySelectorAll("#board .row").forEach(b=>b.onclick=()=>openDetail(b.dataset.c));
+  document.getElementById("goPick").onclick=()=>{navPush();switchTab("pick");};
+  syncHead();
 }
-/* 品種卡：展開多品種作物時，每個品種各自一張卡（左名稱→說明、右價格→該品種 K線） */
-function buildVarietyCard(disp,variety){
-  const pv=priceView(disp,variety);
-  const card=document.createElement("div");card.className="mcard mc-child";
-  let leftInner,rightInner,rightAction;
-  if(!pv){
-    leftInner=`<div class="mc-nm">${variety}</div><div class="mc-sub"><span class="mc-info">ⓘ 說明</span></div>`;
-    rightInner=`<span class="mc-none">近期<br>無成交</span>`;rightAction=null;
-  }else{
-    const ci=chgInfo(pv);const dcls=ci.dcls,arr=ci.arr;
-    const stale=pv.stale>14?`<span class="tag season">非當季·最後成交 ${pv.date.slice(5)}</span>`:"";
-    leftInner=`<div class="mc-nm">${variety}</div><div class="mc-sub">${stale}${qrChip(pv)}<span class="mc-info">ⓘ 說明</span></div>`;
-    rightInner=`<span class="mc-px"><span class="mc-v mono">${pxU(pv.avg).toFixed(1)}</span><span class="mc-u">${unitU()}</span></span>
-      <span class="mc-meta"><span class="mc-chg ${dcls} mono">${ci.lbl?`<small>${ci.lbl}</small>`:""}${arr}${ci.txt}</span></span>`;
-    rightAction=()=>openDetail(disp,variety);
-  }
-  card.innerHTML=`<button class="mc-left" type="button">${leftInner}</button>
-    <button class="mc-right${rightAction?"":" nolink"}" type="button">${rightInner}</button>${pv?gradeBandHTML(disp,pv.last[1]):""}`;
-  card.querySelector(".mc-left").onclick=()=>openCropInfo(disp,variety);
-  card.querySelector(".mc-right").onclick=rightAction||(()=>openCropInfo(disp,variety));
-  return card;
+
+/* ── 全部：大圖格挑貨。照到貨量排（常賣的在前面），最近沒到貨的收在最下面 ── */
+const PICK_FRESH_DAYS=14;
+function cropQty(c){const s=sumFor(c);return (s&&s.l&&+s.l.qty)||0;}
+function tileHTML(c,on){const nm=bigName(c),pv=priceView(c,mainVar(c)||undefined);
+  return `<button type="button" class="tile${on?" on":""}" data-c="${c}" aria-pressed="${on}"><span class="t-nm${fitCls(nm)}">${nm}</span><span class="t-px mono">${pv?pxU(pv.avg).toFixed(1):"—"}</span></button>`;}
+function renderPick(){
+  const q=SEARCH.trim().toLowerCase(),av=availableCrops(),on=new Set(watchCrops());
+  const cats=CAT_ORDER.filter(c=>av.some(x=>cropCat(x)===c));if(!cats.includes(CAT))CAT=cats[0]||"水果";
+  const bar=document.getElementById("catbar");
+  bar.innerHTML=catBtnsHTML(cats,CAT);bar.style.display=q||cats.length<2?"none":"";
+  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{CAT=b.dataset.c;renderPick();window.scrollTo(0,0);});
+  const list=(q?av.filter(c=>Core.nameHit(c,q)!==null):av.filter(c=>cropCat(c)===CAT)).sort((a,b)=>cropQty(b)-cropQty(a));
+  const old=c=>{const pv=priceView(c);return !pv||pv.stale>PICK_FRESH_DAYS;};
+  const now=q?list:list.filter(c=>!old(c)),rest=q?[]:list.filter(old);
+  const grid=l=>`<div class="tiles">${l.map(c=>tileHTML(c,on.has(c))).join("")}</div>`;
+  const box=document.getElementById("pickGrid");
+  box.innerHTML=(q&&!list.length?`<div class="empty">找不到「${SEARCH.trim().replace(/[<>&]/g,"")}」。換個叫法試試，或是${MARKET}市場沒有賣。</div>`:"")+grid(now)+
+    (rest.length?`<details class="more" id="pickRest"><summary>最近沒到貨的（${rest.length} 樣）</summary>${grid(rest)}</details>`:"");
+  box.querySelectorAll(".tile").forEach(b=>b.onclick=()=>toggleWatch(b));
+  pickCount();syncHead();
 }
-/* 進貨成本註記：批發拍賣是「一個成交價」，商人進貨成本＝拍賣均價＋承銷手續費 */
-const FEE_MERCHANT=0.06;
-function roleNoteHTML(avg){const u=unitU();
-  return `<div class="rolenote merchant">🧺 進貨成本約 <b>${pxU(avg*(1+FEE_MERCHANT)).toFixed(1)}</b> ${u}（拍賣均價＋承銷手續費估）· 零售自行加價</div>`;
+function pickCount(){document.getElementById("pickDone").textContent=`選好了（${watchCrops().length} 樣）`;}
+/* 以存起來的原始清單為準增減：watchCrops() 會濾掉這個市場目前沒資料的，拿它回存會把那些默默刪掉 */
+function toggleWatch(b){const c=b.dataset.c,raw=S.watch(MARKET),w=Array.isArray(raw)?raw:defaultWatch();
+  const on=!w.includes(c);
+  try{S.setWatch(MARKET,on?[...w,c]:w.filter(x=>x!==c));}
+  catch(e){toast("這支手機不讓 App 存設定（可能是私密瀏覽），沒有存到");return;}
+  b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);pickCount();}
+{const inp=document.getElementById("cropSearch");
+  inp.addEventListener("input",()=>{SEARCH=inp.value;renderPick();});
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")inp.blur();});
+  document.getElementById("pickFind").addEventListener("click",()=>{const r=document.getElementById("pickSearch");r.hidden=!r.hidden;
+    if(r.hidden){inp.value=SEARCH="";renderPick();}else{window.scrollTo(0,0);inp.focus();}});
+  document.getElementById("pickDone").addEventListener("click",()=>goHome());}
+
+/* ── 價格怎麼算（使用者 2026-12-24 要求自動計算批發、果農、菜農的價格） ──
+   批發價（拍賣均價）是唯一有公開資料的數字，其他三個都從它推：
+   ・農民送市場實拿＝批發 −手續費 −運費紙箱        ・你去市場買的成本＝批發 ＋手續費
+   ・直接跟農民買＝上面兩個之間：低於農民實拿他不會賣你，高於你的市場成本你不如去市場
+   ・你要賣＝成本 × (1＋幾成)
+   不用農會查報的「產地價」：實測產地價常比批發還高（木瓜 1.2 倍、甜柿 1.4 倍），品質與包裝不同，拿來當農民價會誤導。
+   手續費、運費、加成都是估計值，使用者按「改費用」調整後記在手機（jb_calc）。運費分水果、蔬菜。 */
+const CALC_DEF={fee:6,mk:3,f:3,v:2},CALC_LIM={fee:[0,15,0.5],mk:[0,30,1],f:[0,30,0.5],v:[0,30,0.5]};
+function calcCfg(){let o={};try{o=JSON.parse(localStorage.getItem("jb_calc")||"{}")||{};}catch(e){}
+  const c={};for(const k in CALC_DEF){const v=+o[k],[lo,hi]=CALC_LIM[k];c[k]=(o[k]!=null&&v>=lo&&v<=hi)?v:CALC_DEF[k];}return c;}
+function calcPrices(w,cost,cfg){const f=cfg.fee/100,buy=w*(1+f);return {farm:w*(1-f)-cost,buy,sell:buy*(1+cfg.mk/10)};}
+function costKey(disp){return cropCat(disp)==="水果"?"f":"v";}
+function farmerCh(disp){return cropCat(disp)==="水果"?"果農":"菜農";}
+let FEE_OPEN=false,VAR_ALL=false;
+/* 品種清單：主要品種第一個，其餘照到貨量；很久沒到貨的排後面。跟作物同名的品種（香蕉的「香蕉」）也要列 */
+function varList(disp){const sv=sumVars(disp),mv=mainVar(disp);if(!mv)return [];
+  const all=[...new Set([mv,...varietyLabels(disp),...Object.keys(sv).filter(l=>l===disp)])],day=marketDay();
+  const rank=l=>{const x=sv[l];if(!x||!x.l)return -1;return daysBetween(x.d,day)>PICK_FRESH_DAYS?0:1+(+x.l.qty||0);};
+  return all.sort((a,b)=>(b===mv)-(a===mv)||rank(b)-rank(a));}
+const VAR_TOP=3;   // 品種最多佔兩列（3 種＋「還有 N 種」），批發價到「看走勢」才能在 iPhone 一個畫面看完
+function openDetail(disp,variety){navPush();CUR=disp;FEE_OPEN=false;VAR_ALL=false;showDetail("detail",disp,variety);window.scrollTo(0,0);}
+function openTrend(){navPush();showDetail("trend",DETAIL,CURVAR);window.scrollTo(0,0);}
+function showDetail(mode,disp,variety){MKTMODE=mode;DETAIL=disp;CURVAR=variety||mainVar(disp);
+  document.getElementById("mktList").style.display="none";document.getElementById("mktDetail").style.display="";
+  drawDetail();}
+function drawDetail(){if(MKTMODE==="trend"){renderTrend(DETAIL,CURVAR);needVariants();}else renderPrice(DETAIL,CURVAR);syncHead();}
+/* 品種的 2 年歷史檔很大，看走勢才下載；下載完如果還在看同一頁就重畫 */
+function needVariants(){if(!CURVAR||VARFULL[MARKET])return;const mk=MARKET,d=DETAIL,v=CURVAR;
+  ensureVariants(mk).then(ok=>{if(ok&&MKTMODE==="trend"&&DETAIL===d&&CURVAR===v&&MARKET===mk)renderTrend(d,v);});}
+function switchDetailVar(v){CURVAR=v;drawDetail();}
+function closeDetail(){MKTMODE="list";DETAIL=null;CURVAR=null;renderBoard();}
+function stepHTML(k,label,val){return `<div class="step"><span class="s-l">${label}</span><button type="button" data-k="${k}" data-d="-1" aria-label="${label}減少">−</button>`+
+  `<span class="s-v mono">${val}</span><button type="button" data-k="${k}" data-d="1" aria-label="${label}增加">＋</button></div>`;}
+function renderPrice(disp,variety){
+  const box=document.getElementById("mktDetail"),pv=priceView(disp,variety||undefined);
+  if(!pv){box.innerHTML=`<div class="empty">${MARKET}市場最近沒有「${bigName(disp)}」的成交。按左上角 ‹ 回上一頁。</div>`;return;}
+  const cfg=calcCfg(),ck=costKey(disp),cost=cfg[ck],who=farmerCh(disp),r=calcPrices(pv.avg,cost,cfg);
+  const n1=x=>pxU(x).toFixed(1),n0=x=>Math.round(pxU(x)),num=x=>String(+x.toFixed(2));
+  const vs=varList(disp),shown=VAR_ALL||vs.length<=VAR_TOP+1?vs:vs.slice(0,VAR_TOP);
+  if(variety&&!shown.includes(variety))shown[VAR_TOP-1]=variety;
+  const vb=vs.length<2||FEE_OPEN?"":`<div class="vars">`+shown.map(l=>{const p=priceView(disp,l);
+      return `<button type="button" data-v="${l}" class="${l===variety?"on":""}" aria-pressed="${l===variety}"><span class="v-n${fitCls(l)}">${l}</span><span class="v-p mono">${p?n1(p.avg):"—"}</span></button>`;}).join("")+
+    (shown.length<vs.length?`<button type="button" class="v-more" id="varMore">還有 ${vs.length-shown.length} 種</button>`:"")+`</div>`;
+  const line=(t,d,v)=>`<div class="c-row"><span><span class="c-t">${t}</span><span class="c-d">${d}</span></span><span class="c-v mono">${v}</span></div>`;
+  const no=r.farm<=0;   // 便宜的菜扣完運費紙箱可能倒貼：照實說，不顯示負數
+  const lag=Math.round(daysBetween(pv.date,todayISO()));
+  box.innerHTML=vb+`<div class="tagcard"><span><span class="g-t">${MARKET}市場批發價</span><span class="g-d">${lag>=OLD_WARN_DAYS?`${pv.date.slice(5).split("-").map(Number).join("/")}（${lag}天前）`:dayCh(pv.date)}</span></span>`+
+      `<span class="g-p"><span class="mono" id="wPrice">${n1(pv.avg)}</span> 元</span></div>
+    <div class="calc" id="calc">`+
+      line(`${who}送市場，實拿`,`扣 ${num(cfg.fee)}%、運費紙箱 ${num(pxU(cost))} 元`,no?"不夠運費":n1(r.farm)+" 元")+
+      line("你去市場買，成本",`加手續費 ${num(cfg.fee)}%`,n1(r.buy)+" 元")+
+      line(`直接跟${who}買`,no?"他送市場會賠，可以談":"這中間都划算",no?`${n0(r.buy)} 元以下`:n0(r.farm)===n0(r.buy)?`${n0(r.buy)} 元`:`${n0(r.farm)}～${n0(r.buy)} 元`)+
+      line("你要賣",`成本再加 ${cfg.mk} 成`,n0(r.sell)+" 元")+`</div>`+
+    (FEE_OPEN?`<div class="fees" id="fees">`+stepHTML("fee","手續費",num(cfg.fee)+"%")+stepHTML(ck,"每公斤運費",num(cost)+" 元")+stepHTML("mk","要加幾成",cfg.mk+" 成")+
+        `<p class="f-n">先用估計值，請改成你實際付的。運費${ck==="f"?"水果":"蔬菜"}共用一個。</p><button type="button" class="darkbtn" id="feeDone">好了，記住</button></div>`
+      :`<div class="two"><button type="button" class="linebtn" id="feeOpen">改費用</button><button type="button" class="linebtn" id="goTrend">看走勢</button></div>`);
+  box.querySelectorAll(".vars button[data-v]").forEach(b=>b.onclick=()=>switchDetailVar(b.dataset.v));
+  const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onclick=fn;};
+  on("varMore",()=>{VAR_ALL=true;renderPrice(disp,variety);});
+  on("feeOpen",()=>{FEE_OPEN=true;renderPrice(disp,variety);document.getElementById("feeDone").scrollIntoView({block:"end"});});
+  on("feeDone",()=>{FEE_OPEN=false;renderPrice(disp,variety);window.scrollTo(0,0);});
+  on("goTrend",openTrend);
+  box.querySelectorAll(".step button").forEach(b=>b.onclick=()=>{const k=b.dataset.k,[lo,hi,st]=CALC_LIM[k],c=calcCfg();
+    c[k]=Math.min(hi,Math.max(lo,c[k]+st*+b.dataset.d));
+    try{localStorage.setItem("jb_calc",JSON.stringify(c));}catch(e){toast("這支手機不讓 App 存設定（可能是私密瀏覽），沒有存到");return;}
+    renderPrice(disp,variety);
+    const again=document.querySelector(`.step button[data-k="${k}"][data-d="${b.dataset.d}"]`);if(again)again.focus({preventScroll:true});});
 }
-/* ── 點作物 → (有品種先下拉選) → 詳細頁（K線走勢 + 逐日明細）；‹返回 回列表 ── */
-function openDetail(disp,variety){navPush();MKTMODE="detail";DETAIL=disp;CUR=disp;CURVAR=variety||null;PICK=null;
-  const l=document.getElementById("mktList");if(l)l.style.display="none";
-  const d=document.getElementById("mktDetail");if(d)d.style.display="";
-  renderDetail(disp,CURVAR);window.scrollTo(0,0);
-  if(CURVAR&&!VARFULL[MARKET]){const mk=MARKET,v=CURVAR;ensureVariants(mk).then(ok=>{
-    if(ok&&MKTMODE==="detail"&&DETAIL===disp&&CURVAR===v&&MARKET===mk)renderDetail(disp,v);});}}
-/* 詳細頁品種下拉（2026-11-01 使用者要求：點「珍珠芭」能直接換番石榴其他品種）。
-   只有沒指定品種時（例如從搜尋進來）才列「全部綜合」，選了品種就不再出現——看板已不用綜合價。 */
-function varSelectHTML(vlabels,variety){
-  const opts=(variety?[]:[`<option value="" selected>全部綜合</option>`])
-    .concat(vlabels.map(l=>`<option value="${l}"${l===variety?" selected":""}>${l}</option>`)).join("");
-  // 下拉預設寬度＝最長的選項，會把「台中 批發」擠到下一行 → 寬度跟著目前選的字數走（中文字約 1em 寬）
-  const w=[...(variety||"全部綜合")].length;
-  return `<span class="vsel"><select id="dtlVar" aria-label="換品種" style="width:calc(${w}em + 2.1rem)">${opts}</select></span>`;}
-function switchDetailVar(disp,v){CURVAR=v;renderDetail(disp,v);
-  if(v&&!VARFULL[MARKET]){const mk=MARKET;ensureVariants(mk).then(ok=>{   // 品種完整歷史延後載入：到了再畫一次
-    if(ok&&MKTMODE==="detail"&&DETAIL===disp&&CURVAR===v&&MARKET===mk)renderDetail(disp,v);});}}
-function closeDetail(){MKTMODE="list";DETAIL=null;CURVAR=null;
-  const d=document.getElementById("mktDetail");if(d)d.style.display="none";
-  const l=document.getElementById("mktList");if(l)l.style.display="";
-  renderBoard();updateBackBtn();}
-function renderDetail(disp,variety){
-  const box=document.getElementById("mktDetail");const pv=priceView(disp,variety);
-  if(!pv){box.innerHTML=`<div class="empty">「${disp}${variety?" · "+variety:""}」近期無成交資料。按左上角 ‹ 回上一頁。</div>`;return;}
-  const es=pv.es;const prev=es.length>1?es[es.length-2][1].avg:pv.avg;const chg=pv.avg-prev;const chgP=prev?chg/prev*100:0;
-  const cls=chg>0.01?"up":chg<-0.01?"dn":"mid";const arrow=chg>0.01?"▲":chg<-0.01?"▼":"＝";
-  const hi=pv.last[1].high,lo=pv.last[1].low,qty=pv.last[1].qty;const u=unitU();
-  const vlabels=varietyLabels(disp);const varTitle=variety?variety:(vlabels.length>=2?"綜合":"");
-  box.innerHTML=`<div class="dtl-bar">${unitToggleHTML("dtlUnit")}</div>
-    <div class="quote">
-      <h3><span>${nameHTML(disp)}${vlabels.length>=2?` ${varSelectHTML(vlabels,variety)}`:varTitle?` <small class="vtag">${varTitle}</small>`:""}</span><span class="mktbadge">${MARKET} 批發</span></h3>
-      <div class="price"><span class="v ${cls} mono">${pxU(pv.avg).toFixed(1)}</span><span class="u">${u}</span>
-        <span class="chg ${cls} mono">${arrow} ${chg>=0?"+":""}${pxU(chg).toFixed(1)} (${chgP>=0?"+":""}${chgP.toFixed(1)}%)</span></div>
-      ${roleNoteHTML(pv.avg)}${retailHTML(disp,pv)}
-      <div class="ohlc"><span>最高 <b>${pxU(hi).toFixed(1)}</b></span><span>最低 <b>${pxU(lo).toFixed(1)}</b></span>
-        <span>量 <b>${(qty!=null?qty:0).toLocaleString()}</b> 公斤</span></div>
-      ${gradeBandHTML(disp,pv.last[1],true)}${yearStatHTML(variety?variantSeries(disp,variety):seriesFor(disp),pv)}
-      <div class="tfline"><span class="cmp">${cmpLineHTML(pv)}</span>
-        <div class="tfrow" id="tfrow">${["D","W","M"].map(t=>`<button data-tf="${t}" class="${TF===t?'on':''}">${TF_LABEL[t]}</button>`).join("")}</div></div>
-      ${pv.stale>14?`<div class="risk warn" style="margin-top:.5rem">🍂 非當季／近期停售：最後成交 <b>${pv.date}</b>（${pv.stale} 天前），以下為上次產季行情。</div>`:""}
-      <div class="qchart" id="qchart">${drawChart(es,sortedEntries(Core.lastYearSeries(variety?variantSeries(disp,variety):seriesFor(disp))))}
+
+/* ── 看走勢：K 線＋收起來的細節 ── */
+function varSelectHTML(vs,variety){
+  // 下拉預設寬度＝最長的選項，會把右邊擠到下一行 → 寬度跟著目前選的字數走（中文字約 1em 寬）
+  return `<span class="vsel"><select id="dtlVar" aria-label="換品種" style="width:calc(${[...variety].length}em + 2.1rem)">`+
+    vs.map(l=>`<option value="${l}"${l===variety?" selected":""}>${l}</option>`).join("")+`</select></span>`;}
+function renderTrend(disp,variety){
+  const box=document.getElementById("mktDetail"),pv=priceView(disp,variety||undefined);
+  if(!pv){box.innerHTML=`<div class="empty">最近沒有成交。按左上角 ‹ 回上一頁。</div>`;return;}
+  const es=pv.es,ser=variety?variantSeries(disp,variety):seriesFor(disp),vs=varList(disp),l=pv.last[1];
+  const band=gradeBandHTML(disp,l),daily=dailyCardsHTML(es);
+  box.innerHTML=`<div class="quote">
+      <div class="q-top">${vs.length>1?varSelectHTML(vs,variety):""}<span class="price"><span class="v mono">${pxU(pv.avg).toFixed(1)}</span> <span class="u">${unitU()}</span></span></div>
+      <div class="q-wk">${dayCh(pv.date)} ${weekHTML(pv)}</div>
+      ${pv.stale>PICK_FRESH_DAYS?`<div class="q-old">已經 ${pv.stale} 天沒到貨，下面是上次產季的價格</div>`:""}
+      <div class="qchart" id="qchart">${drawChart(es,sortedEntries(Core.lastYearSeries(ser)))}
         <div class="axlabel axmax" id="axMax"></div><div class="axlabel axmin" id="axMin"></div>
         <div class="axlabel px" id="pxLabel"></div><div class="axlabel dt" id="dtLabel"></div></div>
       <div class="cap" id="qcap"></div>
-      <details class="annobox" id="annobox"><summary id="annosum">📌 為什麼漲跌</summary><div class="annos" id="qanno"></div></details>
-      <div class="qtip" id="qtip">👆 橫滑查價（底部日期・右側價格）</div>
+      <div class="qtip" id="qtip">手指在圖上左右滑，看每一天的價格</div>
+      <div class="tfrow" id="tfrow">${["D","W","M"].map(t=>`<button type="button" data-tf="${t}" class="${TF===t?"on":""}">${TF_LABEL[t]}</button>`).join("")}</div>
     </div>
-    ${monthHeatHTML(variety?variantSeries(disp,variety):seriesFor(disp))}${offerHTML(pv)}${targetHTML(disp,variety,pv)}
-    <div class="dd-title">📋 農產品交易行情 · 逐日明細</div>
-    ${dailyCardsHTML(es)}`;
-  const cap=document.getElementById("qcap");if(cap)cap.innerHTML=capFor();
+    ${monthHeatHTML(ser)}
+    <button type="button" class="linebtn wide" id="goCmp">比其他市場的價格</button>
+    ${offerHTML(pv)}${targetHTML(disp,variety,pv)}
+    ${retailHTML(disp,pv)}
+    <details class="more"><summary>更多數字</summary>
+      <p class="q-cmp">${cmpLineHTML(pv)}</p>${yearStatHTML(ser,pv)}${band}
+      <div class="annos" id="qanno">${annoHTML(QANNO)}</div></details>
+    <details class="more"><summary>每天的價格</summary>${daily}</details>
+    <details class="more"><summary>怎麼挑</summary><p class="q-tip">${cropTip(disp,variety)}</p>
+      <a class="linebtn wide" href="${cropSearchURL(disp,variety)}" target="_blank" rel="noopener">看照片（Google）</a></details>`;
+  document.getElementById("qcap").innerHTML=capFor();
   // Y 軸最高/最低刻度：隨公斤/台斤即時換算（讓切換單位時 K線數字看得到變化）
-  if(QGEO){const aM=document.getElementById("axMax"),aN=document.getElementById("axMin");
-    if(aM)aM.textContent=pxU(QGEO.hi).toFixed(1);if(aN)aN.textContent=pxU(QGEO.lo).toFixed(1);}
-  const qa=document.getElementById("qanno");if(qa)qa.innerHTML=annoHTML(QANNO);
-  const abox=document.getElementById("annobox"),asum=document.getElementById("annosum");
-  if(abox){if(QANNO.length){abox.style.display="";asum.textContent=`📌 為什麼漲跌（${QANNO.length} 件大波動）`;}else abox.style.display="none";}
-  bindUnitToggle(document.getElementById("dtlUnit"));
-  const vs=document.getElementById("dtlVar");if(vs)vs.onchange=()=>switchDetailVar(disp,vs.value||null);
-  document.querySelectorAll("#tfrow button").forEach(b=>b.onclick=()=>{TF=b.dataset.tf;renderDetail(disp,variety);});
-  attachCross(box);
-  bindOffer(pv);
-  bindTarget(disp,variety,pv);
+  if(QGEO){document.getElementById("axMax").textContent=pxU(QGEO.hi).toFixed(1);document.getElementById("axMin").textContent=pxU(QGEO.lo).toFixed(1);}
+  const sel=document.getElementById("dtlVar");if(sel)sel.onchange=()=>switchDetailVar(sel.value);
+  document.querySelectorAll("#tfrow button").forEach(b=>b.onclick=()=>{TF=b.dataset.tf;renderTrend(disp,variety);});
+  document.getElementById("goCmp").onclick=()=>openCompare(disp);
+  attachCross(box);bindOffer(pv);bindTarget(disp,variety,pv);
 }
-/* 詳細頁「🎯 目標價」：只有我的品項能設（看板的提醒只看我的品項）；輸入用目前單位，存成元/公斤（切台斤不會變價） */
-function tgtSummary(disp,variety,pv){const t=targetOf(disp,variety);if(!t)return "🎯 目標價（到價提醒）";
+/* 目標價：只有我的貨能設（到價提醒寫在首頁那一列）；輸入用目前單位，存成元/公斤（切台斤不會變價） */
+function tgtSummary(disp,variety,pv){const t=targetOf(disp,variety);if(!t)return "設定目標價";
   const st=tgtStatus(pv,t);
-  return `🎯 目標價 <b>${pxU(t).toFixed(1)}</b> ${unitU()}${st?` · <span class="tg-${st.cls}">${st.txt}</span>`:""}`;}
+  return `目標價 <b>${pxU(t).toFixed(1)}</b> ${unitU()}${st?` · <span class="tg-${st.cls}">${st.txt}</span>`:""}`;}
 function targetHTML(disp,variety,pv){
-  if(!watchCrops().includes(disp))return `<details class="tgtbox"><summary>🎯 目標價（到價提醒）</summary>
-    <div class="of-res">先到 ⚙️ 設定 → 我的品項 勾選「${disp}」，就能設目標價。</div></details>`;
+  if(!watchCrops().includes(disp))return `<details class="tgtbox"><summary>設定目標價</summary>
+    <div class="of-res">先到「全部」把「${bigName(disp)}」加進我的貨，就能設目標價。</div></details>`;
   const t=targetOf(disp,variety);
   return `<details class="tgtbox" id="tgtBox"><summary id="tgtSum">${tgtSummary(disp,variety,pv)}</summary>
-    <div class="of-row"><input id="tgtIn" type="number" inputmode="decimal" min="0" step="0.1" placeholder="想進貨的價（${unitU()}）" aria-label="目標價" value="${t?+pxU(t).toFixed(2):""}">
+    <div class="of-row"><input id="tgtIn" type="number" inputmode="decimal" min="0" step="0.1" placeholder="想買的價（${unitU()}）" aria-label="目標價" value="${t?+pxU(t).toFixed(2):""}">
       <button type="button" id="tgtClr" class="tg-clr">清除</button></div>
-    <div class="of-res">跟最新成交日均價比；打開 App 時「今天進貨參考」會寫已到價或還差多少。只存在這支手機。</div></details>`;}
+    <div class="of-res">批發價降到這個價，「我的貨」會寫「已到你的目標價」。只存在這支手機。</div></details>`;}
 function bindTarget(disp,variety,pv){const ip=document.getElementById("tgtIn"),clr=document.getElementById("tgtClr"),sum=document.getElementById("tgtSum");
   if(!ip||!clr||!sum)return;
   const save=()=>{const v=parseFloat(ip.value);
@@ -1444,7 +1188,7 @@ function tfSeries(es){
 const MH_LOW_SUPPLY=0.3;
 function monthHeatHTML(s){const mi=Core.monthIndex(s);if(mi.filter(x=>x.idx!=null).length<6)return "";
   const cur=new Date().getMonth()+1,hasQ=mi.some(x=>x.vol!=null);
-  return `<div class="mheat"><div class="mh-t">📅 12 個月價格${hasQ?"與到貨量":""}（近 2 年）</div><div class="mh-row">`+mi.map(x=>{const v=x.idx;
+  return `<div class="mheat"><div class="mh-t">12 個月價格${hasQ?"與到貨量":""}（近 2 年）</div><div class="mh-row">`+mi.map(x=>{const v=x.idx;
     const none=x.vol!=null&&x.vol<MH_LOW_SUPPLY;
     const c=none?"none":v==null?"na":v>=1.15?"hi2":v>=1.05?"hi":v<=0.85?"lo2":v<=0.95?"lo":"mid";
     return `<div class="mh ${c}${x.m===cur?" now":""}"><b>${x.m}月</b><small>${v==null?"–":Math.round(v*100)+"%"}</small>`+
@@ -1459,17 +1203,17 @@ function yearStatHTML(s,pv){const y=Core.yearStats(s);if(!y||!pv||pv.stale>14)re
     `<div>一年百分位：近一年 ${y.n} 個交易日中，有 ${p}% 的日子均價比 ${md} 低（0%＝一年最低、100%＝一年最高）。`+
     (y.sup!=null?`<br>到貨量比：近 14 天平均每天到貨量 ÷ 近一年平均（1＝跟平常一樣、2＝平常的 2 倍）。`:"")+
     `<br>只描述現在的位置，不代表之後會漲或跌。</div></details>`;}
-/* 開價檢查：對方報價 vs 當日批發上/中/下價（農友比「扣手續費後實得」，比例在採收預判的成本區可調） */
-function offerHTML(pv){const farmer=APP!=="merchant";const tai=UNIT==="tai";
-  return `<details class="offer"><summary>💰 ${farmer?"販仔開價檢查":"報價檢查"}（跟 ${pv.date.slice(5)} 批發價比）</summary>
-    <div class="of-row"><input id="ofPrice" type="number" inputmode="decimal" min="0" step="0.1" placeholder="${farmer?"對方收購價":"供應商報價"}" aria-label="價格">
+/* 開價檢查：對方報價 vs 當日批發上/中/下價 */
+function offerHTML(pv){const tai=UNIT==="tai";
+  return `<details class="offer"><summary>檢查別人開的價</summary>
+    <div class="of-row"><input id="ofPrice" type="number" inputmode="decimal" min="0" step="0.1" placeholder="對方開的價" aria-label="價格">
       <select id="ofUnit" aria-label="單位"><option value="kg"${tai?"":" selected"}>元/公斤</option><option value="jin"${tai?" selected":""}>元/台斤</option></select></div>
-    <div class="of-res" id="ofRes">輸入價格，馬上跟上價／中價／下價比。</div></details>`;}
+    <div class="of-res" id="ofRes">輸入價格，馬上跟 ${dayCh(pv.date)}批發的上價／中價／下價比。</div></details>`;}
 function bindOffer(pv){const ip=document.getElementById("ofPrice"),us=document.getElementById("ofUnit"),out=document.getElementById("ofRes");
-  if(!ip||!us||!out)return;const fee=(typeof feeRate==="function")?feeRate():0.06;
-  const go=()=>{const r=Core.judgeOffer(ip.value,us.value,pv.last[1],APP!=="merchant"?"farmer":"merchant",fee);
+  if(!ip||!us||!out)return;const fee=calcCfg().fee/100;
+  const go=()=>{const r=Core.judgeOffer(ip.value,us.value,pv.last[1],"merchant",fee);
     if(!r){out.className="of-res";out.textContent="輸入價格，馬上跟上價／中價／下價比。";return;}
-    out.className="of-res "+r.level;out.innerHTML=`約 <b>${r.perKg}</b> 元/公斤：${r.text}<small>（參考：上 ${r.ref.hi.toFixed(1)}・中 ${r.ref.mid.toFixed(1)}・下 ${r.ref.lo.toFixed(1)} 元/公斤${APP!=="merchant"?"，已扣手續費約 "+Math.round(fee*1000)/10+"%":""}）</small>`;};
+    out.className="of-res "+r.level;out.innerHTML=`約 <b>${r.perKg}</b> 元/公斤：${r.text}<small>（參考：上 ${r.ref.hi.toFixed(1)}・中 ${r.ref.mid.toFixed(1)}・下 ${r.ref.lo.toFixed(1)} 元/公斤）</small>`;};
   ip.oninput=go;us.onchange=go;}
 /* 均價折線 + 漸層面積 + 高低區間帶（乾淨好看），查價線由 attachCross 疊上 */
 let QLY=false;
@@ -1486,7 +1230,7 @@ function drawChart(es,ly){const d=tfSeries(es);QDATA=d;QGEO=null;QLY=false;if(d.
   const hi=Math.max(...d.map(e=>e[1].high),...lv),lo=Math.min(...d.map(e=>e[1].low),...lv),rng=(hi-lo)||1;
   const x=i=>pL+i*(W-pL-pR)/(d.length-1);const y=v=>pT+(hi-v)/rng*(H-pT-pB);
   const qmed=median(d.map(e=>e[1].qty).filter(Boolean))||0;QGEO={n:d.length,qmed,W,H,pL,pR,pT,pB,hi,lo,rng};
-  const up=d[d.length-1][1].avg>=d[0][1].avg;const col=up?"#E4572E":"#5FB85A";   // 紅漲綠跌
+  const up=d[d.length-1][1].avg>=d[0][1].avg;const col=up?"#A8201A":"#0B5F35";   // 紅漲綠跌
   const avgPts=d.map((e,i)=>`${x(i).toFixed(1)},${y(e[1].avg).toFixed(1)}`);
   const topPts=d.map((e,i)=>`${x(i).toFixed(1)},${y(e[1].high).toFixed(1)}`);
   const botPts=d.map((e,i)=>`${x(i).toFixed(1)},${y(e[1].low).toFixed(1)}`).reverse();
@@ -1495,13 +1239,13 @@ function drawChart(es,ly){const d=tfSeries(es);QDATA=d;QGEO=null;QLY=false;if(d.
   const poly=`<polyline points="${avgPts.join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
   // 自動事件註記標點（日/週/月皆有）：淡導引線 + 均價點，解釋在圖下方清單
   QANNO=annotate(d);let marks="";
-  QANNO.forEach(a=>{const X=x(a.i),yv=y(d[a.i][1].avg),cc=a.pct>=0?"#E4572E":"#5FB85A";
+  QANNO.forEach(a=>{const X=x(a.i),yv=y(d[a.i][1].avg),cc=a.pct>=0?"#A8201A":"#0B5F35";
     marks+=`<line x1="${X.toFixed(1)}" y1="${pT}" x2="${X.toFixed(1)}" y2="${(H-pB).toFixed(1)}" stroke="${cc}" stroke-width="1" opacity="0.4" stroke-dasharray="2 3"/>`;
-    marks+=`<circle cx="${X.toFixed(1)}" cy="${yv.toFixed(1)}" r="3.4" fill="${cc}" stroke="#1C130F" stroke-width="1.1"/>`;});
+    marks+=`<circle cx="${X.toFixed(1)}" cy="${yv.toFixed(1)}" r="3.4" fill="${cc}" stroke="#FFFFFF" stroke-width="1.1"/>`;});
   const defs=`<defs><linearGradient id="qgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity="0.30"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="價格走勢，可滑動查價">${defs}${ribbon}${area}${lyPath()}${poly}${marks}<g id="qcross"></g></svg>`;
   function lyPath(){if(!lv.length)return "";QLY=true;let out="",seg=[];
-    const flush=()=>{if(seg.length>1)out+=`<polyline points="${seg.join(" ")}" fill="none" stroke="#EFEAD8" stroke-opacity="0.55" stroke-width="1.6" stroke-dasharray="5 4"/>`;seg=[];};
+    const flush=()=>{if(seg.length>1)out+=`<polyline points="${seg.join(" ")}" fill="none" stroke="#46524A" stroke-opacity="0.75" stroke-width="1.6" stroke-dasharray="5 4"/>`;seg=[];};
     L.forEach((v,i)=>{if(v==null)flush();else seg.push(`${x(i).toFixed(1)},${y(v).toFixed(1)}`);});flush();return out;}}
 /* 查價線：垂直＝日期(底部標)、水平＝均價(右側標) + 詳細列 */
 function crossDraw(i){
@@ -1510,9 +1254,9 @@ function crossDraw(i){
   const G=QGEO,e=QDATA[i],v=e[1],day=e[0];
   const X=G.pL+i*(G.W-G.pL-G.pR)/(G.n-1);const Y=G.pT+(G.hi-v.avg)/G.rng*(G.H-G.pT-G.pB);
   const cross=svg.querySelector("#qcross");if(cross)cross.innerHTML=
-    `<line x1="${X.toFixed(1)}" y1="${G.pT}" x2="${X.toFixed(1)}" y2="${G.H-G.pB}" stroke="#EFEAD8" stroke-width="1" opacity="0.85" stroke-dasharray="4 3"/>`
-    +`<line x1="${G.pL}" y1="${Y.toFixed(1)}" x2="${G.W-G.pR}" y2="${Y.toFixed(1)}" stroke="#EFEAD8" stroke-width="1" opacity="0.85" stroke-dasharray="4 3"/>`
-    +`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="3" fill="#EFEAD8"/>`;
+    `<line x1="${X.toFixed(1)}" y1="${G.pT}" x2="${X.toFixed(1)}" y2="${G.H-G.pB}" stroke="#16201B" stroke-width="1" opacity="0.85" stroke-dasharray="4 3"/>`
+    +`<line x1="${G.pL}" y1="${Y.toFixed(1)}" x2="${G.W-G.pR}" y2="${Y.toFixed(1)}" stroke="#16201B" stroke-width="1" opacity="0.85" stroke-dasharray="4 3"/>`
+    +`<circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="3" fill="#16201B"/>`;
   const rect=svg.getBoundingClientRect();
   const pxL=document.getElementById("pxLabel"),dtL=document.getElementById("dtLabel");
   if(pxL){pxL.style.display="block";pxL.style.top=(Y/G.H*rect.height)+"px";pxL.textContent=pxU(v.avg).toFixed(1);}
@@ -1645,12 +1389,6 @@ function fcNextRain(){for(const p of fcPeriods()){if(p.pop!=null&&p.pop>=50)retu
 function fcTodayMaxPop(){let m=0;fcPeriods().slice(0,2).forEach(p=>{if(p.pop!=null)m=Math.max(m,p.pop);});return m;}
 function fcTempText(p){if(p.minT!=null&&p.maxT!=null)return `${p.minT}–${p.maxT}°`;
   if(p.maxT!=null)return p.maxT+"°";if(p.minT!=null)return p.minT+"°";return "";}
-function fcStripHTML(){const s=fcPeriods().slice(0,4);if(!s.length)return "";
-  return `<div class="fcstrip">${s.map(x=>{const wet=x.pop!=null&&x.pop>=50;
-    return `<div class="fcslot${wet?' wet':''}"><span class="fct">${x.label||""}</span>`+
-    `<span class="fcwx">${wxEmoji(x.wx)}</span>`+
-    `<span class="fcpop">${x.pop!=null?"☔"+x.pop+"%":"–"}</span>`+
-    `<span class="fctemp">${fcTempText(x)}</span></div>`;}).join("")}</div>`;}
 /* 颱風/豪雨警戒橫幅（精簡；併入擺攤指數卡頂端，只講事實、避免與擺攤建議重複）。無警戒回空。 */
 function weatherWarnHTML(){
   const w=WEATHER||{active:false};const rain24=+w.rain_24h_mm||0;const ri=regionInvasion();
@@ -1709,98 +1447,23 @@ function normCounty(nm){return nm?String(nm).replace("臺","台"):nm;}
 function activeCounty(){return normCounty(S.region)||"台中市";}   // 商人：用設定的所在地區（預設台中市）
 
 /* ══════ 設定 UI ══════ */
-function openSettings(){renderSettings();document.getElementById("modal").classList.add("on");}
+function openSettings(){applyFont();document.getElementById("modal").classList.add("on");}
 function closeSettings(){document.getElementById("modal").classList.remove("on");}
-function renderSettings(){
-  applyFont();
-  const ms=document.getElementById("mktSelect");ms.innerHTML="";
-  marketNames().forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m;if(m===MARKET)o.selected=true;ms.appendChild(o);});
-  renderCropPick();
-}
-/* 我的品項：勾選表（勾＝顯示；分蔬菜/水果；省空間、可增可刪） */
-function renderCropPick(){
-  const box=document.getElementById("cropPick");if(!box)return;box.innerHTML="";
-  const av=availableCrops(),watch=watchCrops();
-  if(!av.length){box.innerHTML='<p class="hintline">此市場目前無行情資料。</p>';return;}
-  // 已選計數（總）
-  const bar=document.createElement("div");bar.className="pickbar";
-  bar.innerHTML=`<span class="pickcount">已選 <b>${watch.length}</b> / ${av.length} 項</span>`;
-  box.appendChild(bar);
-  const setW=w=>{S.setWatch(MARKET,w);renderCropPick();MKTMODE="list";DETAIL=null;renderBoard();};
-  // 水果/蔬菜 各自分區（水果在前），各有「全選 / 取消全選」
-  [["水果","🍉"],["蔬菜","🥬"]].forEach(([cat,emoji])=>{
-    let items=av.filter(c=>cropCat(c)===cat);if(!items.length)return;
-    // 依細部類型排序（同型相鄰）、型內依名稱，讓設定裡的品項依類型分群呈現
-    items=items.slice().sort((a,b)=>{const ta=cropType(a),tb=cropType(b);return ta.order-tb.order||a.localeCompare(b,"zh-Hant");});
-    const nsel=items.filter(c=>watch.includes(c)).length;
-    const grp=document.createElement("div");grp.className="pickgrp";
-    grp.innerHTML=`<div class="pickh"><span>${emoji} ${cat} <small>(${nsel}/${items.length})</small></span>
-      <span class="pickbtns"><button type="button" data-catall="1">全選</button><button type="button" data-catall="0">取消全選</button></span></div>`;
-    // 依細部類型分群：各型一個小標題＋一格（items 已排序，故 Map 插入序＝類型序）
-    const byType=new Map();
-    items.forEach(c=>{const t=cropType(c).label;if(!byType.has(t))byType.set(t,[]);byType.get(t).push(c);});
-    byType.forEach((arr,label)=>{
-      const sub=document.createElement("div");sub.className="picksub";sub.textContent=`${label} (${arr.length})`;grp.appendChild(sub);
-      const grid=document.createElement("div");grid.className="pickgrid";
-      arr.forEach(c=>{const on=watch.includes(c);const lab=document.createElement("label");lab.className="chip"+(on?" on":"");
-        lab.innerHTML=`<input type="checkbox" value="${c}"${on?" checked":""}><span>${c}</span>`;grid.appendChild(lab);});
-      grp.appendChild(grid);
-    });
-    box.appendChild(grp);
-    grp.querySelector('[data-catall="1"]').onclick=()=>{const w=new Set(watchCrops());items.forEach(c=>w.add(c));setW([...w]);};
-    grp.querySelector('[data-catall="0"]').onclick=()=>{const rm=new Set(items);if(CUR&&rm.has(CUR))CUR=null;setW(watchCrops().filter(c=>!rm.has(c)));};
-  });
-  box.querySelectorAll("input[type=checkbox]").forEach(cb=>cb.onchange=()=>{
-    const c=cb.value;let w=watchCrops().slice();
-    if(cb.checked){if(!w.includes(c))w.push(c);}else{w=w.filter(x=>x!==c);}
-    S.setWatch(MARKET,w);cb.closest(".chip").classList.toggle("on",cb.checked);
-    if(!cb.checked&&CUR===c){CUR=null;}
-    const cnt=box.querySelector(".pickcount b");if(cnt)cnt.textContent=w.length;
-    MKTMODE="list";DETAIL=null;renderBoard();   // 改看板清單後回列表
-  });
-}
 document.getElementById("fsRow").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.fs=b.dataset.v;applyFont();});
-/* 切換果菜市場（看板下拉與設定下拉共用；兩邊即時同步）。 */
+/* 換市場。自己選過的「我的貨」跟著帶到還沒選過的市場：賣的東西不會因為看別的市場就不一樣 */
 async function switchMarket(mk){
-  if(!mk)return;
-  MARKET=mk;S.market=mk;
-  CUR=null;DETAIL=null;CURVAR=null;PICK=null;MKTMODE="list";SEARCH="";
-  const cs=document.getElementById("cropSearch");if(cs)cs.value="";
-  const sg=document.getElementById("cropSug");if(sg){sg.style.display="none";sg.innerHTML="";}
+  if(!mk||mk===MARKET)return;
+  const mine=S.watch(MARKET);MARKET=mk;S.market=mk;
   await loadMarket(mk);
-  renderBoard();renderSettings();   // renderBoard 會重建看板下拉、renderSettings 重建設定下拉 → 兩邊同步
+  if(Array.isArray(mine)&&!Array.isArray(S.watch(mk)))S.setWatch(mk,mine);
+  goHome();
 }
-document.getElementById("mktSelect").addEventListener("change",e=>switchMarket(e.target.value));
-/* 搜尋下拉建議：輸入一字就提示；以「開頭符合」優先（第一個字為主），其次為包含 */
-function renderSug(q){
-  const box=document.getElementById("cropSug");if(!box)return;
-  q=(q||"").trim().toLowerCase();
-  if(!q){box.style.display="none";box.innerHTML="";return;}
-  const all=availableCrops();
-  const starts=all.filter(c=>Core.nameStarts(c,q)).sort();
-  const contains=all.filter(c=>!Core.nameStarts(c,q)&&Core.nameHit(c,q)!==null).sort();
-  const sug=[...starts,...contains].slice(0,10);
-  if(!sug.length){box.style.display="none";box.innerHTML="";return;}
-  box.innerHTML=sug.map(c=>{const i=c.toLowerCase().indexOf(q);
-    const al=Core.commonOf(c);
-    const hl=i<0?c+` <span class="sg-cat">俗名 ${Core.nameHit(c,q)}</span>`:c.slice(0,i)+`<span class="sg-hit">${c.slice(i,i+q.length)}</span>`+c.slice(i+q.length)+(al?`<small class="alias">(${al})</small>`:"");
-    return `<button type="button" data-c="${c}">${hl}<span class="sg-cat">${cropCat(c)}</span></button>`;}).join("");
-  box.style.display="";
-  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
-    const c=b.dataset.c;const inp=document.getElementById("cropSearch");
-    inp.value=c;SEARCH=c;PICK=null;if(MKTMODE==="detail"){MKTMODE="list";DETAIL=null;CURVAR=null;}
-    box.style.display="none";box.innerHTML="";inp.blur();renderBoard();});
-}
-document.getElementById("cropSearch").addEventListener("input",e=>{SEARCH=e.target.value;PICK=null;
-  if(MKTMODE==="detail"){MKTMODE="list";DETAIL=null;CURVAR=null;}renderSug(e.target.value);renderBoard();});
-document.getElementById("cropSearch").addEventListener("focus",e=>{if(e.target.value.trim())renderSug(e.target.value);});
-document.getElementById("cropSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){const b=document.getElementById("cropSug");if(b){b.style.display="none";b.innerHTML="";}}});
-document.addEventListener("click",e=>{if(!e.target.closest(".searchrow")){const b=document.getElementById("cropSug");if(b&&b.style.display!=="none"){b.style.display="none";b.innerHTML="";}}});
+document.getElementById("mktSelBoard").addEventListener("change",e=>switchMarket(e.target.value));
+document.getElementById("unitBtn").addEventListener("click",()=>setUnit(UNIT==="tai"?"kg":"tai"));
 document.getElementById("gear").addEventListener("click",openSettings);
 document.getElementById("closeSet").addEventListener("click",closeSettings);
 document.getElementById("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSettings();});
-document.getElementById("ciClose").addEventListener("click",closeCropInfo);
-document.getElementById("cropInfo").addEventListener("click",e=>{if(e.target.id==="cropInfo")closeCropInfo();});
+document.getElementById("setCmp").addEventListener("click",()=>{closeSettings();openCompare(CUR||watchCrops()[0]);});
 /* 關於 App：意見回饋 / 常見問題 / 分享 */
 let TOASTT=null;
 function toast(msg){const t=document.getElementById("toast");if(!t)return;t.textContent=msg;t.classList.add("on");
@@ -1841,7 +1504,7 @@ document.getElementById("closeCl").addEventListener("click",closeChangelog);
 document.getElementById("clModal").addEventListener("click",e=>{if(e.target.id==="clModal")closeChangelog();});
 document.getElementById("aShare").addEventListener("click",async()=>{
   const url=location.origin+location.pathname;
-  const tagline="全台蔬果批發行情＋跨市場比價，找便宜的市場進貨，免費免帳號。";
+  const tagline="每天的蔬果批發價，自動算好進貨成本和賣價，免費免帳號。";
   const data={title:APP_NAME,text:APP_NAME+"："+tagline,url};
   try{if(navigator.share){await navigator.share(data);return;}}catch(e){if(e&&e.name==="AbortError")return;}
   try{await navigator.clipboard.writeText(url);toast("已複製 App 連結，貼給同行吧！");}
@@ -1875,17 +1538,39 @@ document.getElementById("dataImport").addEventListener("click",()=>document.getE
 document.getElementById("dataFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(f)importData(f);e.target.value="";});
 
 /* ══════ 分頁 ══════ */
+const VIEWS=["market","pick","compare","weather"];
+function curTab(){return VIEWS.find(v=>document.getElementById("view-"+v).classList.contains("on"))||"market";}
 function switchTab(m){
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.t===m));
-  ["market","compare","weather"].forEach(v=>document.getElementById("view-"+v).classList.toggle("on",v===m));
+  VIEWS.forEach(v=>document.getElementById("view-"+v).classList.toggle("on",v===m));
+  if(m==="pick")renderPick();
   if(m==="compare"){
-    if(CUR&&cropCat(CUR))CMPCAT=cropCat(CUR);          // #3 沿用剛在行情看板看的品項
+    if(CUR&&cropCat(CUR))CMPCAT=cropCat(CUR);          // 沿用剛剛看的那一樣
     renderCmpCat();populateCompareCrops();
     if(CUR){const sel=document.getElementById("cmpCrop");if([...sel.options].some(o=>o.value===CUR))sel.value=CUR;}
     populateCmpVar();renderCompare();
   }
   if(m==="weather")renderWeather();else TyMap.destroy();
+  syncHead();
 }
+/* 頁首與底部選單跟著目前頁面換：每頁只放那一頁用得到的按鈕（首頁＝市場、設定；價格頁＝公斤／台斤） */
+const PAGE_TITLE={home:"我的貨",pick:"選你有在賣的",compare:"比各市場",weather:"天氣"};
+function syncHead(){const t=curTab(),pg=t==="market"?({list:"home",detail:"price",trend:"trend"})[MKTMODE]:t;
+  document.documentElement.dataset.page=pg;
+  const crop=pg==="price"||pg==="trend",nm=crop?bigName(DETAIL):PAGE_TITLE[pg];
+  const h=document.getElementById("pgTitle");h.textContent=nm;h.className="pg-t"+fitCls(nm);
+  document.getElementById("pgSub").textContent=crop?(nm!==DETAIL?DETAIL:"")+(pg==="trend"?" 走勢":""):"";
+  const ms=document.getElementById("mktSelBoard");
+  if(ms.options.length!==marketNames().length)ms.innerHTML=marketNames().map(n=>`<option value="${n}">${n}市場</option>`).join("");
+  ms.value=MARKET;
+  const ub=document.getElementById("unitBtn"),un=UNIT==="tai"?["每台斤","每公斤"]:["每公斤","每台斤"];
+  ub.textContent=un[0];ub.setAttribute("aria-label",`現在是${un[0]}，點一下換成${un[1]}`);
+  updateBackBtn();
+  document.documentElement.style.setProperty("--topbar-h",document.querySelector("header.slim").offsetHeight+"px");}
+/* 回首頁：上一頁紀錄歸零；從比價點進別的市場只是看一下，回首頁要換回自己的市場 */
+function goHome(){NAV=[];const names=marketNames();MARKET=names.includes(S.market)?S.market:(names[0]||MARKET);
+  MKTMODE="list";DETAIL=null;CURVAR=null;SEARCH="";document.getElementById("cropSearch").value="";document.getElementById("pickSearch").hidden=true;
+  switchTab("market");renderBoard();window.scrollTo(0,0);}
 /* ══════ 天氣分頁：颱風警戒＋擺攤指數＋逐時段天氣，都集中在這 ══════ */
 function fcHour(s){const m=String(s).match(/ (\d{2}):/);return m?m[1]:"";}
 /* 逐時段標籤：由起始時間推「今晨/今日白天/今日午後/今晚/明…」，避免 CWA 兩段都叫「今晚」的混淆 */
@@ -1920,7 +1605,7 @@ function wx24HTML(){
    座標只在手機上換算成縣市，不存、不傳出去（只存縣市名 jb_region）。 */
 let WX_PICK=false,WX_MSG="";
 function regionList(){const C=(FORECAST&&FORECAST.counties)||{};const l=COUNTY_ORDER.filter(c=>C[c]);return l.length?l:COUNTY_ORDER;}
-function setRegion(c,msg){S.region=c;WX_PICK=false;WX_MSG=msg;renderBoard();renderWeather();}
+function setRegion(c,msg){S.region=c;WX_PICK=false;WX_MSG=msg;renderWeather();}
 function nearestCounty(lat,lng){let best=null,bd=1e9;
   for(const [c,la,lo] of COUNTY_LL){const d=haversineKm(lat,lng,la,lo);if(d<bd){bd=d;best=c;}}return {c:best,d:bd};}
 function locateRegion(){
@@ -1970,7 +1655,7 @@ let CMPCAT="水果";
 function renderCmpCat(){const bar=document.getElementById("cmpCat");if(!bar)return;
   const all=Object.keys(cropMap());const present=CAT_ORDER.filter(cat=>all.some(c=>cropCat(c)===cat));
   if(!present.includes(CMPCAT))CMPCAT=present[0]||"水果";
-  bar.innerHTML=present.map(c=>`<button data-c="${c}" class="${c===CMPCAT?'on':''}">${c==='蔬菜'?'🥬 蔬菜':'🍉 水果'}</button>`).join("");
+  bar.innerHTML=catBtnsHTML(present,CMPCAT);
   bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{CMPCAT=b.dataset.c;renderCmpCat();populateCompareCrops();renderCompare();});}
 function populateCompareCrops(){const sel=document.getElementById("cmpCrop");if(!sel)return;
   const items=Object.keys(cropMap()).filter(c=>cropCat(c)===CMPCAT).sort();const cur=sel.value;
@@ -1995,7 +1680,9 @@ function populateCmpVar(){const sel=document.getElementById("cmpVar");if(!sel)re
   sel.style.display="";
   sel.innerHTML=`<option value="">🍴 全部綜合（各市場品種不同，僅參考）</option>`+vs.map(v=>`<option value="${v}">${v}</option>`).join("");
   sel.value=(same&&(cur===""||vs.includes(cur)))?cur:(mainVariety(crop)||"");}   // 同一作物保留使用者自己選的（含全部綜合）
-document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{if(!t.classList.contains("on"))navPush();switchTab(t.dataset.t);}));
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+  if(t.dataset.t==="market"){goHome();return;}
+  if(!t.classList.contains("on"))navPush();switchTab(t.dataset.t);window.scrollTo(0,0);}));
 
 const CMP_FRESH_DAYS=4;   // 比價只採計最新成交日前 4 天內的報價（涵蓋週日＋週一休市）
 /* 回測結論（scripts/backtest.py E，2026-10；數字改了要同步改 docs/backtest.md）：讓使用者知道「每天換市場」實際能省多少 */
@@ -2018,22 +1705,21 @@ function renderCompare(){
     else{const lm=latest[mk];cell=lm?lm[w]:null;}                 // 全部綜合(母作物)
     if(cell&&cell.avg>0)rows.push({mk,avg:cell.avg,date:cell.date||""});
   }
-  const vlabel=variety?`<span class="cmpvtag">${variety}</span>`:"";
   if(!rows.length){box.innerHTML=`<div class="empty">此品項${variety?"（"+variety+"）":""}目前各市場無行情資料。${variety?"可改回「全部綜合」。":""}</div>`;return;}
   /* 只讓「近 4 天內有成交」的市場參加排名：最後成交在幾個月前的舊價排到最後、標「舊價」，不可標最便宜
      （否則會把 8 月的價格拿來跟今天比，誤導進貨） */
   const newest=rows.reduce((m,r)=>r.date>m?r.date:m,"");
   rows.forEach(r=>{r.stale=!!(r.date&&newest)&&(Date.parse(newest)-Date.parse(r.date))/86400000>CMP_FRESH_DAYS;});
-  const fr=freightPerKg();rows.forEach(r=>{r.eff=r.avg+(r.mk===MARKET?0:fr);});   // 含運價：別的市場要加運回來的運費
+  const fr=freightPerKg();rows.forEach(r=>{r.eff=r.avg+(r.mk===S.market?0:fr);});   // 含運價：別的市場要加運回來的運費
   rows.sort((a,b)=>(a.stale-b.stale)||(a.eff-b.eff));
   const fresh=rows.filter(r=>!r.stale);const allAvg=fresh.length?fresh.reduce((s,r)=>s+r.avg,0)/fresh.length:null;
-  const home=fresh.find(r=>r.mk===MARKET);
+  const home=fresh.find(r=>r.mk===S.market);
   const sg=x=>(x>=0?"+":"−")+pxU(Math.abs(x)).toFixed(1);
   /* 跟各市場中位數差 2 倍以上：回測裡這種價差幾乎天天都在（例：同叫「白頭韭菜」高雄 86 元、屏東 16 元），
      多半是等級、包裝、交易方式不同，不是真的便宜那麼多 → 提醒先看貨 */
   const fps=fresh.map(r=>r.avg).sort((a,b)=>a-b);const med=fps.length>=3?fps[Math.floor(fps.length/2)]:null;
   const odd=r=>med&&!r.stale&&(r.avg<med/2||r.avg>med*2);
-  const extra=r=>r.stale?"":(r.mk===MARKET?" · 你的市場":(home?` · 比${MARKET} ${sg(r.avg-home.avg)}`:""))+
+  const extra=r=>r.stale?"":(r.mk===S.market?" · 你的市場":(home?` · 比${S.market} ${sg(r.avg-home.avg)}`:""))+
     (allAvg?` · 比各市場平均 ${r.avg>=allAvg?"+":""}${((r.avg/allAvg-1)*100).toFixed(0)}%`:"")+
     (fr>0&&r.mk!==MARKET?` · 含運 ${pxU(r.eff).toFixed(1)}`:"")+
     (odd(r)?` · <em class="cmpodd">⚠ 價差特別大，可能等級／包裝不同，先看貨</em>`:"");
@@ -2047,14 +1733,13 @@ function renderCompare(){
     CMP_BT_NOTE;
   box.querySelectorAll(".cmprow").forEach(el=>el.onclick=()=>openCompareRow(el.dataset.mk,crop,variety));   // 點進去看該市場 K線(帶品種)
 }
-/* #2 從比價點某市場 → 切到行情看板、載入該市場、開該作物(可帶品種) K線 */
+function openCompare(crop){navPush();CUR=crop||null;switchTab("compare");window.scrollTo(0,0);}
+/* 從比價點某市場 → 看那個市場的價格頁。只是看一下，不改「我的市場」（以前會連設定一起換掉，回來變成別的市場） */
 async function openCompareRow(mk,crop,variety){
   if(!mk||!crop)return;
-  navPush();NAV_MUTE++;   // 比價→K線算一步：返回直接回比價（不要先停在中間的看板列表）
-  try{MARKET=mk;S.market=mk;CUR=crop;
-    switchTab("market");
-    await loadMarket(mk);
-    openDetail(crop,variety||null);}finally{NAV_MUTE--;updateBackBtn();}
+  await loadMarket(mk);
+  navPush();NAV_MUTE++;   // 比價→價格頁算一步：返回直接回比價
+  try{MARKET=mk;switchTab("market");openDetail(crop,variety||null);}finally{NAV_MUTE--;updateBackBtn();}
 }
 document.getElementById("cmpCrop").addEventListener("change",()=>{populateCmpVar();renderCompare();});
 /* 比價打字搜尋（2026-10-31 使用者要求：除了下拉選單也要能打字）：跨蔬菜水果、認得俗名；點一項就切過去比價 */
@@ -2077,37 +1762,28 @@ document.getElementById("cmpVar").addEventListener("change",renderCompare);
   let ft=null;fi.addEventListener("input",()=>{try{const s=fi.value.trim();if(s==="")localStorage.removeItem("jb_freight");
     else localStorage.setItem("jb_freight",String(Math.max(0,+s||0)));}catch(_){}clearTimeout(ft);ft=setTimeout(renderCompare,250);});}}
 
-function applyRole(){
-  // 精準進貨：行情看板／跨市場比價／天氣 三個分頁
-  const show={market:true,compare:true,weather:true};
-  document.querySelectorAll(".tab").forEach(t=>{t.style.display=show[t.dataset.t]?"":"none";});
-  const active=document.querySelector(".tab.on");
-  if(!active||active.style.display==="none")switchTab("market");
-}
-
 /* ══════ 上一頁（2026-11-01 使用者要求：左上角 ‹、返回後回到上次看的地方） ══════
-   往前走（換分頁、點進 K 線、颱風子分頁、比價點市場）之前先記下「在哪個分頁、看板展開哪一項、捲到哪」，
-   返回時照原樣還原再捲回去；不只回到頁首（以前從 K 線返回會跳回最上面、展開的品種也收起來）。
+   往前走（換分頁、點進價格頁、看走勢、比價點市場）之前先記下「在哪一頁、哪個市場、捲到哪」，
+   返回時照原樣還原再捲回去；不只回到頁首。「我的貨」是最底層，回到那裡就沒有上一頁。
    彈窗開著時，上一頁先關彈窗。iPhone Safari 左緣滑回、Android 返回鍵走同一個 goBack。 */
-function navSnap(){const t=document.querySelector(".tab.on");
-  return {tab:t?t.dataset.t:"market",mode:MKTMODE,detail:DETAIL,curvar:CURVAR,pick:PICK,cat:CAT,wxtab:WXTAB,y:Math.round(window.scrollY)};}
+function navSnap(){return {tab:curTab(),mode:MKTMODE,detail:DETAIL,curvar:CURVAR,cat:CAT,wxtab:WXTAB,market:MARKET,y:Math.round(window.scrollY)};}
 function navPush(){if(NAV_MUTE)return;NAV.push(navSnap());if(NAV.length>30)NAV.shift();updateBackBtn();}
 function navRestore(s){NAV_MUTE++;
-  try{CAT=s.cat;WXTAB=s.wxtab;switchTab(s.tab);
-    if(s.tab==="market"){
-      if(s.mode==="detail"&&s.detail)openDetail(s.detail,s.curvar);
-      else{MKTMODE="list";DETAIL=null;CURVAR=null;PICK=s.pick;renderBoard();}}
+  try{CAT=s.cat;WXTAB=s.wxtab;MARKET=s.market;FEE_OPEN=false;
+    MKTMODE=s.mode;DETAIL=s.detail;CURVAR=s.curvar;   // 先還原再換頁：switchTab 會依這些畫頁首
+    switchTab(s.tab);
+    if(s.tab==="market"){if(s.mode==="list")closeDetail();else showDetail(s.mode,s.detail,s.curvar);}
   }finally{NAV_MUTE--;}
-  // 等版面畫好再捲（展開的品種卡要先長出來，才捲得到原本的位置）
+  // 等版面畫好再捲，才捲得到原本的位置
   requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,s.y)));
   updateBackBtn();}
-const MODALS=[["clModal",()=>closeChangelog()],["faqModal",()=>closeFaq()],["cropInfo",()=>closeCropInfo()],["modal",()=>closeSettings()]];
+const MODALS=[["clModal",()=>closeChangelog()],["faqModal",()=>closeFaq()],["modal",()=>closeSettings()]];
 function goBack(){
   for(const [id,close] of MODALS){const el=document.getElementById(id);if(el&&el.classList.contains("on")){close();updateBackBtn();return true;}}
   const s=NAV.pop();if(s){navRestore(s);return true;}
-  if(MKTMODE==="detail"){closeDetail();return true;}   // 例：重新整理後直接在 K 線，沒有紀錄可回
+  
   updateBackBtn();return false;}
-function updateBackBtn(){const b=document.getElementById("navBack");if(b)b.hidden=!(NAV.length||MKTMODE==="detail");}
+function updateBackBtn(){const b=document.getElementById("navBack");if(b)b.hidden=!NAV.length;}
 document.getElementById("navBack").addEventListener("click",goBack);
 (function(){
   // 手機返回鍵／Safari 左緣滑回：佔一格瀏覽紀錄，返回時先在 App 內退一步；沒得退才真的離開
@@ -2150,32 +1826,21 @@ document.getElementById("navBack").addEventListener("click",goBack);
 window.addEventListener("pageshow",()=>{const zc=document.querySelector(".wrap");
   if(zc){zc.style.transform="";zc.style.transition="";zc.style.transformOrigin="";}});
 
-/* 精準進貨（商人版）：標記 app 供樣式使用 */
-function singleRoleUI(){document.documentElement.dataset.app=APP;}
-
-/* 量測置頂頂列高度 → 設 --topbar-h，讓看板分類/市場列黏在頂列正下方（含瀏海安全區） */
-function syncTopbar(){const h=document.querySelector("header.slim");
-  if(h)document.documentElement.style.setProperty("--topbar-h",h.offsetHeight+"px");}
-window.addEventListener("resize",syncTopbar);
-window.addEventListener("orientationchange",()=>setTimeout(syncTopbar,200));
+window.addEventListener("resize",()=>{if(INDEX)syncHead();});
 
 /* ══════ 啟動 ══════ */
 (async function(){
   applyFont();
-  singleRoleUI();
   const vl=document.getElementById("verLabel");if(vl)vl.textContent=APP_NAME+" "+VERSION;
   const av=document.getElementById("aboutVer");if(av)av.textContent="版本 "+VERSION;
-  const {index,live}=await loadIndex();INDEX=index;
-  document.getElementById("updated").textContent="更新："+(index.updated||"—");
-  const mode=document.getElementById("mode");mode.className="badge "+(live?"live":"demo");mode.textContent=live?"實際資料":"示範資料";
-  const names=marketNames();MARKET=(S.market&&names.includes(S.market))?S.market:names[0];
+  const {index,live}=await loadIndex();INDEX=index;LIVE=live;
+  document.getElementById("updated").textContent=live?"行情更新："+(index.updated||"—"):"示範資料";
+  const names=marketNames();MARKET=names.includes(S.market)?S.market:names[0];
   await loadMarket(MARKET);
   WEVENTS=await loadEvents();
-  renderBoard();   // 預設進看板清單；點一項才進詳細頁（K線+逐日明細）
+  renderBoard();
   WEATHER=await loadWeather();FORECAST=await loadForecast();loadRetail();
-  applyRole();   // 顯示/隱藏分頁
-  updateTyDot(); // 有颱風：主分頁「天氣」亮紅點
-  syncTopbar();  // 頂列高度 → 看板列黏在其下方
+  updateTyDot(); // 有颱風：底部「天氣」亮紅點
   maybeShowWhatsNew();   // 改版後第一次開啟：自動跳「更新內容」一次
 })();
 const SW_PREFIX="jingzhun-buy-";
