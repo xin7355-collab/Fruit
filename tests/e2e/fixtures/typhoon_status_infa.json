@@ -1,19 +1,16 @@
 {
- "updated": "2026-10-31 18:11",
- "source": "測試資料：中央氣象署 W-C0034-005（2026-10-31 14時 煙花），由 fetch_cwa.eval_typhoon 產生",
+ "updated": "2026-10-31 17:00",
+ "source": "測試資料：氣象署實際回應，由 tests/test_typhoon.py 產生",
  "active": false,
  "tracking": true,
  "departing": false,
  "name": "煙花",
- "warning": "追蹤中，對雲林暫無直接威脅",
+ "warning": "追蹤中，暫無直接威脅",
  "land_warning": false,
  "invade_prob": 0.0,
  "eta_iso": null,
  "eta_text": "追蹤中",
  "min_dist_km": 2116,
- "rain_24h_mm": 0.0,
- "rain_1h_mm": 0.0,
- "rain": {},
  "forecast_gust_ms": null,
  "track": [
   {
@@ -240,5 +237,19 @@
   "r25": 70,
   "dir": "N",
   "spd": 17.0
+ },
+ "others": [],
+ "ended": null,
+ "ty_updated": "2026-10-31 17:00",
+ "alert": {
+  "text": null
+ },
+ "rain_24h_mm": 12.0,
+ "rain_1h_mm": 0.0,
+ "rain": {},
+ "rain24_by_county": {
+  "台中市": 8.5,
+  "雲林縣": 12.0,
+  "花蓮縣": 96.0
  }
 }

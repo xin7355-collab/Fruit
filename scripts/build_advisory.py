@@ -245,6 +245,12 @@ def decide(field, typhoon, now):
         decision = "WATCH"
         reasons.append(f"成熟度僅 {round(mat*100)}%，未達 {round(MATURITY_MIN.get(crop,0.75)*100)}%，搶收殘值過低")
 
+    # 已經在暴風圈裡：不能再催人下田搶收（LINE 推播也不會送）
+    arrival = parse_date(typhoon.get("eta_iso")) if typhoon_active else None
+    if arrival and arrival <= now and decision in ("HARVEST_NOW", "HARVEST_ADVISED"):
+        decision = "WATCH"
+        reasons.append("已經在暴風圈裡，先不要下田，等風雨過去")
+
     if typhoon_active:
         reasons.insert(0, f"雲林暴風圈侵襲機率 {round(rb.get('P_arrival',0)*100)}%，"
                           f"預估 24hr 雨量 {typhoon.get('rain_24h_mm','?')}mm，滅田風險 {R}/100")

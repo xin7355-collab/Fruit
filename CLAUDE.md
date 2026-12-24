@@ -129,13 +129,19 @@
     - 名稱旁俗名：`core.js` 的 `COMMON`（批發名→常用俗名），搜尋也比對它；只放比批發名常用的。
     - **颱風地圖**：`tymap.js`（兩份一致）＋`vendor/leaflet/`（Leaflet 1.9.4，打開颱風詳情才載入）＋OpenStreetMap 底圖；
       後端 `typhoon_status.json` 多了 `past`（近 5 天已發生路徑）、`now`（氣象署觀測位置）、`track[].r70`。
-      追蹤文字由前端依使用者縣市組（後端以雲林為準，不能直接顯示）。CWA 金鑰走 `Authorization` 標頭，被拒才改網址參數。
+      CWA 金鑰走 `Authorization` 標頭，被拒才改網址參數。
+    - **颱風判斷（2026-12-25，使用者回報「怪怪的」後重做；務農 v1.1.9／進貨 v1.8.6）**：判斷與文字都在 `tymap.js`
+      （`state`／`approach`／`verdict`／`cardHTML`，兩支共用），後端在 `typhoon_core.py`（兩份一致）。不要改回去的：
+      ① 氣象署颱風結束後資料還會留著（查帕卡 11/11 結束、12/25 還在）→ 最後一報超過 24 小時（`TY_STALE_H`）就是「結束了」；
+      ② 「讀不到」（抓失敗、檔案太舊）不可以寫成「沒有颱風」；③ 距離、時間一律對**使用者的縣市**算，後端的 `min_dist_km`／`eta_text`／`active`
+      以雲林為準，只給 LINE 推播用；④ 暴風圈到達要沿路徑每半小時內插，只看預報點最多晚 9 小時；⑤ 警報期間、已在暴風圈裡，
+      不可寫「適合擺攤／噴藥／立即搶收」；⑥ 推估的侵襲機率不是官方數字，進貨不顯示、務農標「推估」；⑦ `.tymap` 要 `isolation:isolate`，否則蓋住底部選單。
     - **天氣分頁（精準進貨）**：子分頁「近期天氣／颱風動態」（`WXTAB`；有颱風時子分頁與主分頁「天氣」亮紅點 `updateTyDot`），
       颱風詳情不再用彈窗（`goTyphoon()` 切過去）；24 小時是左右滑動卡片 `.wxs`。兩支都拿掉 windy 內嵌（使用者要求），只留連結 `tyLinksHTML`。
     - 字級「大／特大」：操作列字級用 `min(rem, vw)` 封頂、卡片改上下排、`html{overflow-x:clip}`（整頁一變寬，彈窗 ✕ 會跑出畫面）。
   - **技能**：`.claude/skills/` 由 skl 的 app-bootstrap 安裝（清單見 `.claude/skills/.skl-vendor.json`）；
     更新：`python3 /tmp/skl/xin-toolkit/skills/app-bootstrap/scripts/bootstrap_app.py update --target .`。
-- **測試**：`pip install -r requirements-dev.txt && python -m pytest -q tests/`；`node --test tests/core.test.cjs tests/live.test.cjs`；
+- **測試**：`pip install -r requirements-dev.txt && python -m pytest -q tests/`；`node --test tests/*.test.cjs`；
   `node tests/e2e/smoke.cjs`（iPhone 13 尺寸；`E2E_ROOT=<資料副本> E2E_SPLIT=1` 可驗新格式與品種延後載入；`tests/e2e/live.cjs` 驗手機補行情，
   農業部的回應是假的、測試不連外）。CI：`.github/workflows/test.yml`。
 - **回測結論（docs/backtest.md；2026-10-31 補齊 5 年後重跑，2022-11～2026-10 樣本外）**：往年同期判斷勝過舊法
@@ -150,8 +156,9 @@
 對外版本自 **v1.0.0** 起，之後**每次改版最後一碼 +1、逢 9 進位**：
 `v1.0.0 → v1.0.1 → … → v1.0.9 → v1.1.0 → v1.1.1 → … → v1.1.9 → v1.2.0 → …`
 （即單純的流水號，不再用「修 bug 進 Z、加功能進 Y」的 SemVer 語意。）
-改版流程：`index.html` 的 `const VERSION` 進一碼、`CHANGELOG` 陣列最上面加一筆該版「更新內容」、
-`sw.js` 的 `CACHE` 版本號 +1（強制舊快取失效）、同目錄 `version.json` 改成同一版（前端讀它跳「有新版本」提示；測試會比對）。
+改版流程（五個地方同一版，`tests/core.test.cjs` 會比對）：`index.html` 的 `const VERSION`、`CHANGELOG` 最上面加一筆、
+共用程式的 `<script src="….js?v=版本">`、`sw.js` 的 `V`（快取名稱與離線清單跟著換）、`version.json`（前端讀它跳「有新版本」）。
+`?v=` 不可省：舊的 Service Worker 會拿快取裡的舊 `.js` 配新頁面，缺函式就整頁壞掉（2026-12-25 實測）。
 
 ### 更新內容彈窗（What's New）
 - `const CHANGELOG=[{v,date,title,items:[…]}, …]`（最新在最上）＝每版更新摘要，同時是「設定→關於 App→更新內容」清單。

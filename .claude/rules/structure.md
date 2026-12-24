@@ -6,6 +6,8 @@ paths:
   - "merchant/core.js"
   - "live.js"
   - "merchant/live.js"
+  - "tymap.js"
+  - "merchant/tymap.js"
   - "sw.js"
   - "merchant/sw.js"
   - "scripts/**"
@@ -45,6 +47,13 @@ paths:
   `aggregate`／`signalNext`／`merge` 跟後端同規則的計算、`update` 存手機、`bind(app)` 接到 App（`loaded`／`freshen`／`freshenCrop`／`refit`／
   `state`／`cropState`）。兩支 App 的接點都叫 `LV`、`liveChanged`、`showUpdated`。測試 `tests/test_live.py`（跟 Python 比對）、
   `tests/live.test.cjs`（連線與狀態）、`tests/e2e/live.cjs`（瀏覽器，`smoke.cjs` 會叫）。後端多了 `incr_start`、`RECENT_DAYS`。
+- 2026-12-25：颱風重做。後端 `scripts/typhoon_core.py`（兩份一致：`eval_typhoon` 沿路徑內插、`last_report`／`is_over` 判斷結束、`parse_alert`
+  官方警報與縣市、`typhoon_fields` 組欄位、`_carry_over` 抓失敗時沿用上次），`fetch_cwa.py` 只負責抓。狀態檔新欄位：`ty_updated`（最後一次抓成功）、
+  `alert`（null＝沒拿到、`{text:null}`＝確認沒有）、`ended`（剛結束的那個）、`others`、`rain24_by_county`。前端 `tymap.js` 多了 `state`／`alertOf`／
+  `approach`／`verdict`／`brief`／`cardHTML`／`strike`（推估值，跟後端同規則）／`rain24`；`tyStatusText`、`typhoonNarrative`、`bearing8`、`typhoonDeparted`、
+  `regionInvasion`、`countyCentroid` 都已刪除（務農 `invasionAt` 還在，改用 `TyMap.approach`）。測試：`tests/test_typhoon.py`（真實 CWA 回應
+  `tests/fixtures/cwa_typhoon_2026.json`；`UPDATE_FIXTURES=1` 重產 e2e 的 `typhoon_status_*.json`）、`tests/typhoon.test.cjs`、
+  `smoke.cjs` 的 `useTyphoon`（瀏覽器時間固定在那份資料的時刻）。`build_advisory.py`：已在暴風圈裡不推播搶收。
 
 ## 這是什麼
 
@@ -133,7 +142,7 @@ index.html                    單頁多分頁：行情看板／採收預判／�
                               頁首：實際·示範 badge 靠左、其右接更新日期、⚙️最右。App 名農商雷達見 PWA/頁尾。
                               App 圖示 icon.svg/PNG 為自繪「雷達準星弧＋雙葉幼苗(漸層)＋扇形田壟」綠徽(依用戶圖例)。
                               縮放用瀏覽器原生雙指縮放(viewport maximum-scale=5；v1.0.3 移除舊的回彈式 transform:scale——會切右側/卡住)。
-                              全國定位：颱風侵襲機率依「所在縣市」中心點×颱風軌跡計算(regionInvasion，不寫死雲林)；
+                              全國定位：颱風依「所在縣市」中心點×颱風軌跡計算(TyMap.approach，不寫死雲林)；
                               文案改「全台蔬果」。設定順序(v1.0.1)：顯示設定(字體)→天氣預報(地區)→行情看板(果菜市場/我的品項)
                               →田區(我的田區)→資料備份→關於。更新彈窗只顯示本版(renderChangelog(true))。我的品項
                               蔬菜·水果各自「全選/取消全選」＋計數；田區表單附「Google Earth 量田」教學＋地勢等級海拔參考。
@@ -178,8 +187,7 @@ scripts/
                               ={counties:{縣市:{periods:[{label,pop,minT,maxT,wx}]}}}，供農夫農事建議。
                               parse_nationwide_36h 大小寫/中英文欄位容錯、縣市名「臺→台」。
                               颱風狀態 typhoon_status.json 另含 `departing` 旗標（暴風圈最近點已過、距離拉開＝遠離中），
-                              修正「颱風離開後仍顯示颱風接近中／仍催搶收」：eval_typhoon 以時間排序預報點判斷，
-                              前端 typhoonDeparted() 另有 eta 過期>3hr 的保險退路。
+                              修正「颱風離開後仍顯示颱風接近中／仍催搶收」：typhoon_core.eval_typhoon 沿預報路徑內插判斷。
   fetch_yield.py              抓農業部「生產概況」(UnitId=113蔬菜/135果品，免金鑰) → yield_index.json
                               ={national:{作物:kg/ha}, counties:{縣市:{作物:kg/ha}}}。取最新年度、排除彙總列
                               (臺灣省/合計)、臺→台；欄名容錯(每公頃平均產量_公斤 有無後綴皆可)。前端 yieldInfo()

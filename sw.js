@@ -2,9 +2,11 @@
    策略：
    - HTML / JSON 資料：network-first（連得上就拿最新，離線退回上次快取；HTML 再退回 index.html 殼）。
    - 圖示等靜態資源：cache-first。
-   改版時把 CACHE 版本號 +1 即可讓舊快取失效（activate 會清掉非當前版本）。 */
-const CACHE = "jingzhun-farm-v31";
-const SHELL = ["./", "./index.html", "./core.js", "./tymap.js", "./live.js", "./privacy.html", "./terms.html", "./manifest.json",
+   改版時把 V 改成跟 index.html 的 VERSION 一樣：快取換新名字（activate 會清掉舊的）、共用程式也換新網址。
+   共用程式一定要帶 ?v=：以前沒帶，改版後第一次打開是「新頁面＋快取裡的舊 .js」，缺函式就整頁壞掉。 */
+const V = "1.1.9";
+const CACHE = "jingzhun-farm-" + V;
+const SHELL = ["./", "./index.html", ...["core", "tymap", "live"].map((n) => `./${n}.js?v=${V}`), "./privacy.html", "./terms.html", "./manifest.json",
                "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

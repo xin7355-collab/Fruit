@@ -153,11 +153,17 @@ test("颱風地圖：70% 機率範圍＝相鄰兩圓的凸包、方向一致（�
   for (const [ring] of polys) assert.ok(area(ring) > 0, "每塊都是逆時針（x＝經度、y＝緯度）");
 });
 
-test("version.json 跟 index.html 的 VERSION 一致、CHANGELOG 最上面是這一版（不一致就不會跳更新提醒或會一直跳）", () => {
+test("版本號五個地方一致：VERSION、CHANGELOG 最上面、version.json、<script ?v=>、sw.js 的 V", () => {
+  // version.json 對不上：不會跳更新提醒，或一直跳。?v= 對不上：改版後第一次打開會拿到手機快取裡的舊 .js，新頁面缺函式就整頁壞
   for (const dir of [ROOT, path.join(ROOT, "merchant")]) {
     const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
     const ver = html.match(/const VERSION="(v[\d.]+)"/)[1];
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "version.json"), "utf8")).v, ver, dir);
     assert.equal(html.match(/const CHANGELOG=\[\s*\{v:"(v[\d.]+)"/)[1], ver, dir);
+    const own = [...html.matchAll(/<script src="(?!https?:)([^"]+)"/g)].map((m) => m[1]), sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
+    assert.deepEqual(own, ["core", "tymap", "live"].map((n) => `${n}.js?v=${ver.slice(1)}`), dir);
+    assert.equal(sw.match(/const V = "([\d.]+)"/)[1], ver.slice(1), dir);
+    const shell = new Function("self", sw + ";return SHELL;")({ addEventListener() {} });   // 真的跑一次 sw.js，離線殼裡要有同樣的網址
+    for (const f of own) assert.ok(shell.includes("./" + f), `${dir}/sw.js 的離線快取少了 ${f}`);
   }
 });

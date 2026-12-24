@@ -30,7 +30,7 @@
   為什麼、不能改的地方見根目錄 `CLAUDE.md`）。兩份內容須一致（測試會比對），改一邊就複製到另一邊。
   專案工作守則（授權、隱私、做事方式）以根目錄 `CLAUDE.md` 為準。
 - **測試（改程式後必跑）**：`pip install -r requirements-dev.txt && python -m pytest -q tests/`（離線、兩支 App 都測）；
-  `node --test tests/core.test.cjs tests/live.test.cjs`；`node tests/e2e/smoke.cjs`（iPhone 13 尺寸冒煙，截圖在 test-results/）。
+  `node --test tests/*.test.cjs`；`node tests/e2e/smoke.cjs`（iPhone 13 尺寸冒煙，截圖在 test-results/）。
   CI：`.github/workflows/test.yml`。
 - **技能**：`.claude/skills/` 由 skl 的 app-bootstrap 安裝（清單見 `.claude/skills/.skl-vendor.json`）；
   更新：`python3 /tmp/skl/xin-toolkit/skills/app-bootstrap/scripts/bootstrap_app.py update --target .`。
@@ -82,6 +82,9 @@
 - **看走勢**（`renderTrend`，`"trend"`）：K 線、12 個月、比其他市場、檢查開價、目標價、零售、更多數字、每天的價格、怎麼挑。品種歷史大檔這裡才下載。
 - **比各市場**（`#view-compare`，`openCompare`）：從「看走勢」或設定進去，不在底部選單。畫面一出來就用一個請求抓那種作物全台的最新價
   （`LV.freshenCrop`，10 分鐘一次、失敗也算，否則重畫會一直重試），點進別的市場第一眼就是同一個價。
+- **天氣 → 颱風動態**（`renderWeather`，`WXTAB="ty"`）：判斷與說明卡都來自 `tymap.js`（`tyNow()`＝`TyMap.brief`），這裡只有 `TY_ADV`（給商人的建議）、
+  `tyNoneHTML`（沒有颱風／讀不到，兩種要分開寫）與樣式。`loadWx()` 啟動時讀，切回 App 隔 10 分鐘再讀、一定重畫（字裡有「今天／明天」）。
+  不能改回去的規則見根目錄 `CLAUDE.md`「颱風判斷」。
 - `syncHead()` 設 `<html data-page>`，頁首按鈕與底部選單由 CSS 依它顯示；`goHome()` 清掉上一頁紀錄並換回 `S.market`。
 - 顏色變數名沿用舊的但意思不同：`--paper`＝字、`--leaf`＝強調底色（配白字）、`--panel`＝白卡。
 
@@ -168,7 +171,7 @@ python3 -m http.server 8080               # 開 http://localhost:8080 看真實�
   兩支排程分別提交到 Pages 所服務的 main 分支根。
 - 版本號在 `index.html` 的 `const VERSION`（頁尾顯示「精準進貨 vX.Y.Z」，淺灰置中）。
   版本規則以根目錄 `CLAUDE.md`「版本號規則」為準（最後一碼 +1、逢 9 進位）；目前版本看 `index.html` 的 `VERSION`。
-  改前端有感內容時，記得同步把 `sw.js` 的 `CACHE` 版本號 +1 讓舊快取失效。
+  改版要同步的五個地方見根目錄 `CLAUDE.md`「版本號規則」（測試會比對）。
 
 ## ⚑ 更新內容彈窗（What's New）
 

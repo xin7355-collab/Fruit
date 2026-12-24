@@ -43,7 +43,7 @@ async function checkLive({ browser, iphone, base, name, root, out, check }) {
     if (!o.ctx) {
       await ctx.addInitScript(([p, v, fs]) => { localStorage.setItem(p + "seenver", v); if (fs) localStorage.setItem(p + "fs", fs); }, [pre, ver, o.fs]);   // 看過這版 → 「更新內容」不會跳出來蓋住按鈕
       await ctx.route("**/version.json", (r) => r.abort());
-      await ctx.route("**/live.js", (r) => r.fulfill({ body: fs.readFileSync(path.join(root, "live.js"), "utf8").replace("retryMs: [1500, 4000]", "retryMs: [50, 50]"), contentType: "text/javascript" }));   // 不必真的等 5 秒
+      await ctx.route("**/live.js*", (r) => r.fulfill({ body: fs.readFileSync(path.join(root, "live.js"), "utf8").replace("retryMs: [1500, 4000]", "retryMs: [50, 50]"), contentType: "text/javascript" }));   // 不必真的等 5 秒
       await ctx.route(/prices_index\.json$/, (r) => r.fulfill({ json: { ...ix, updated: upd } }));
       await ctx.route(/_recent\.json$/, async (r) => { const res = await r.fetch(), j = await res.json(); j.updated = upd; r.fulfill({ json: j }); });
     }

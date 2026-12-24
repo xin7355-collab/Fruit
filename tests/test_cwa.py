@@ -1,8 +1,7 @@
-"""fetch_cwa.py（兩支）：金鑰走 HTTP 標頭、標頭被拒才改網址參數且錯誤訊息不露金鑰；颱風輸出已發生路徑／目前位置／70% 半徑。
-不連網：用假的 requests.get。"""
+"""fetch_cwa.py（兩支）：金鑰走 HTTP 標頭、標頭被拒才改網址參數且錯誤訊息不露金鑰。
+不連網：用假的 requests.get。颱風判斷的測試在 test_typhoon.py。"""
 import importlib.util
 import os
-from datetime import datetime, timedelta, timezone
 
 import pytest
 import requests
@@ -71,24 +70,3 @@ def test_other_errors_redacted(fc, monkeypatch, capsys):
     assert fc.cwa_get("X") is None
     out = capsys.readouterr()
     assert FAKE_KEY not in out.out + out.err and "抓取失敗" in out.err
-
-
-def test_typhoon_past_now_r70(fc):
-    tz = timezone(timedelta(hours=8))
-    now = datetime(2026, 10, 31, 18, 0, tzinfo=tz)
-    fix = lambda t, lat, lng, **k: {"DateTime": t, "CoordinateLatitude": str(lat), "CoordinateLongitude": str(lng),
-                                    "MaxWindSpeed": "45", "MaxGustSpeed": "55", "Pressure": "940", **k}
-    raw = {"TropicalCyclones": {"TropicalCyclone": [{
-        "CwaTyphoonName": "測試",
-        "AnalysisData": {"Fix": [fix("2026-10-20T08:00:00+08:00", 10, 160),          # 太久以前：不輸出
-                                 fix("2026-10-30T14:00:00+08:00", 20.5, 143.5),
-                                 fix("2026-10-31T14:00:00+08:00", 22.2, 142.9, MovingDirection="N", MovingSpeed="17",
-                                     Circle15ms={"Radius": "220"}, Circle25ms={"Radius": "70"})]},
-        "ForecastData": {"Fix": [{"InitialTime": "2026-10-31T14:00:00+08:00", "ForecastHour": "6",
-                                  "CoordinateLatitude": "22.8", "CoordinateLongitude": "143.3", "MaxWindSpeed": "45",
-                                  "MaxGustSpeed": "55", "Circle15ms": {"Radius": "220"}, "Circle25ms": {"Radius": "70"},
-                                  "Radius70PercentProbability": "30"}]}}]}}
-    t = fc.eval_typhoon(raw, now)
-    assert [p["t"][:10] for p in t["past"]] == ["2026-10-30", "2026-10-31"], "只留最近 5 天"
-    assert t["now"]["lat"] == 22.2 and t["now"]["r15"] == 220 and t["now"]["dir"] == "N"
-    assert t["track"][0]["r70"] == 30 and t["track"][0]["wind"] == 45.0

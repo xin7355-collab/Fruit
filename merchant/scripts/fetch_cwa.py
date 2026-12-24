@@ -19,7 +19,6 @@ typhoon_status.json、weather_events.json、weather_forecast.json。
 """
 
 import json
-import math
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -28,6 +27,8 @@ try:
     import requests
 except ImportError:
     requests = None
+
+from typhoon_core import parse_time, rain_by_county, typhoon_fields
 
 TZ = timezone(timedelta(hours=8))
 BASE = "https://opendata.cwa.gov.tw/api/v1/rest/datastore"
@@ -89,171 +90,7 @@ def cwa_get(dataid, timeout=30, **params):
     return None
 
 
-def haversine_km(lat1, lng1, lat2, lng2):
-    R = 6371.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp = math.radians(lat2 - lat1)
-    dl = math.radians(lng2 - lng1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return 2 * R * math.asin(math.sqrt(a))
-
-
-# ─────────────── 颱風解析（W-C0034-005 路徑潛勢；已用巴威真實回應校準） ───────────────
 _KEY_IN_URL = False   # 標頭金鑰被拒過一次，這次執行就直接用網址參數（不再每個資料集白打一次）
-
-
-def _num(x):
-    try:
-        return float(x)
-    except (TypeError, ValueError):
-        return None
-
-
-def _cyclone_list(path_records):
-    """取出所有活動中熱帶氣旋（records.TropicalCyclones.TropicalCyclone[]）。"""
-    if not isinstance(path_records, dict):
-        return []
-    cont = path_records.get("TropicalCyclones") or path_records.get("tropicalCyclones") or {}
-    tcs = (cont.get("TropicalCyclone") or cont.get("tropicalCyclone")) if isinstance(cont, dict) else None
-    if isinstance(tcs, dict):
-        tcs = [tcs]
-    return tcs or []
-
-
-def _forecast_track(tc):
-    """未來逐時預報點：InitialTime+ForecastHour 為時間，Circle15ms.Radius 為 7 級暴風圈半徑。"""
-    fd = tc.get("ForecastData") or tc.get("forecastData") or {}
-    fixes = (fd.get("Fix") or fd.get("fix")) if isinstance(fd, dict) else None
-    if isinstance(fixes, dict):
-        fixes = [fixes]
-    out = []
-    for fx in fixes or []:
-        lat = _num(fx.get("CoordinateLatitude"))
-        lng = _num(fx.get("CoordinateLongitude"))
-        if lat is None or lng is None:
-            continue
-        dt = _parse_cwa_time(str(fx.get("InitialTime") or ""))
-        fh = _num(fx.get("ForecastHour"))
-        t = dt + timedelta(hours=fh) if (dt and fh is not None) else dt
-        c15 = fx.get("Circle15ms") or {}
-        c25 = fx.get("Circle25ms") or {}
-        out.append({"t": t, "lat": lat, "lng": lng,
-                    "r15": _num(c15.get("Radius")) or 0.0 if isinstance(c15, dict) else 0.0,
-                    "r25": _num(c25.get("Radius")) or 0.0 if isinstance(c25, dict) else 0.0,
-                    "r70": _num(fx.get("Radius70PercentProbability")) or 0.0,
-                    "wind": _num(fx.get("MaxWindSpeed")),
-                    "gust": _num(fx.get("MaxGustSpeed"))})
-    return out
-
-
-PAST_HOURS = 120   # 已發生路徑只留最近 5 天（地圖不用畫到 10 天前生成的地方，檔案也小）
-
-
-def _analysis_track(tc, now):
-    """已發生路徑（AnalysisData.Fix）：時間、位置、強度；最後一筆＝目前位置（含暴風圈半徑、移動方向速度）。"""
-    ad = tc.get("AnalysisData") or tc.get("analysisData") or {}
-    fixes = (ad.get("Fix") or ad.get("fix")) if isinstance(ad, dict) else None
-    if isinstance(fixes, dict):
-        fixes = [fixes]
-    out = []
-    for fx in fixes or []:
-        lat, lng = _num(fx.get("CoordinateLatitude")), _num(fx.get("CoordinateLongitude"))
-        t = _parse_cwa_time(str(fx.get("DateTime") or fx.get("FixTime") or ""))
-        if lat is None or lng is None or not t:
-            continue
-        c15, c25 = fx.get("Circle15ms") or {}, fx.get("Circle25ms") or {}
-        out.append({"t": t, "lat": lat, "lng": lng, "wind": _num(fx.get("MaxWindSpeed")),
-                    "gust": _num(fx.get("MaxGustSpeed")), "pres": _num(fx.get("Pressure")),
-                    "r15": (_num(c15.get("Radius")) or 0.0) if isinstance(c15, dict) else 0.0,
-                    "r25": (_num(c25.get("Radius")) or 0.0) if isinstance(c25, dict) else 0.0,
-                    "dir": fx.get("MovingDirection"), "spd": _num(fx.get("MovingSpeed"))})
-    out.sort(key=lambda x: x["t"])
-    cut = now - timedelta(hours=PAST_HOURS)
-    return [x for x in out if x["t"] >= cut] or out[-1:]
-
-
-def _iso(t):
-    return t.isoformat() if t else None
-
-
-def eval_typhoon(path_records, now, ref_lat=REF_LAT, ref_lng=REF_LNG):
-    """用逐時預報位置 + 暴風圈半徑，算對雲林的侵襲機率/到達時間。回傳最具威脅的颱風 dict 或 None。"""
-    best = None
-    for tc in _cyclone_list(path_records):
-        name = tc.get("CwaTyphoonName") or tc.get("TyphoonName") or "颱風"
-        track = _forecast_track(tc)
-        if not track:
-            continue
-        min_dist = 1e9
-        eta_iso = eta_text = gust = None
-        prob = 0.0
-        for p in track:
-            d = haversine_km(ref_lat, ref_lng, p["lat"], p["lng"])
-            min_dist = min(min_dist, d)
-            r15 = p["r15"]
-            if r15 and d <= r15 and eta_iso is None and p["t"] and p["t"] > now:
-                eta_iso = p["t"].isoformat()
-                eta_text = f"約 {round((p['t'] - now).total_seconds() / 3600)} 小時後"
-                gust = p["gust"]
-            if p["r25"] and d <= p["r25"]:
-                pr = 0.9
-            elif r15 and d <= r15:
-                pr = 0.65
-            elif r15 and d <= r15 + 100:
-                pr = 0.35
-            elif r15 and d <= r15 + 300:
-                pr = 0.12
-            else:
-                pr = 0.0
-            prob = max(prob, pr)
-        # 暴風圈未覆蓋雲林時，僅以距離給極小「接近度」（不足以觸發搶收，僅供顯示）
-        if prob == 0.0 and min_dist < 400:
-            prob = round(0.12 * (1 - min_dist / 400), 2)
-        # 精簡逐時軌跡（供前端以「田區座標」自算各地侵襲機率）：時間 ISO + 位置 + 暴風圈半徑
-        track_out = [{"t": p["t"].isoformat() if p["t"] else None,
-                      "lat": round(p["lat"], 3), "lng": round(p["lng"], 3),
-                      "r15": round(p["r15"] or 0), "r25": round(p["r25"] or 0), "r70": round(p["r70"] or 0),
-                      "wind": p["wind"], "gust": p["gust"]} for p in track]
-        past = _analysis_track(tc, now)
-        cur = past[-1] if past else None
-        past_out = [{"t": _iso(x["t"]), "lat": round(x["lat"], 2), "lng": round(x["lng"], 2), "wind": x["wind"]}
-                    for x in past]
-        now_out = ({"t": _iso(cur["t"]), "lat": round(cur["lat"], 2), "lng": round(cur["lng"], 2),
-                    "wind": cur["wind"], "gust": cur["gust"], "pres": cur["pres"], "r15": round(cur["r15"] or 0),
-                    "r25": round(cur["r25"] or 0), "dir": cur["dir"], "spd": cur["spd"]} if cur else None)
-        cand = {"name": name, "min_dist": round(min_dist), "invade_prob": round(prob, 2),
-                "eta_iso": eta_iso, "eta_text": eta_text, "gust": gust, "track": track_out,
-                "past": past_out, "now": now_out}
-        if best is None or cand["invade_prob"] > best["invade_prob"] or \
-                (cand["invade_prob"] == best["invade_prob"] and cand["min_dist"] < best["min_dist"]):
-            best = cand
-    return best
-
-
-def parse_warning(warn_records, now, county=COUNTY):
-    """W-C0034-001：是否有生效中、涵蓋雲林的颱風警報（排除『解除』與過期）。"""
-    if not isinstance(warn_records, dict):
-        return {"land_warning": False, "text": None}
-    infos = warn_records.get("info")
-    if isinstance(infos, dict):
-        infos = [infos]
-    for info in infos or []:
-        hl = str(info.get("headline") or "")
-        if "解除" in hl:
-            continue
-        exp = _parse_cwa_time(str(info.get("expires") or ""))
-        if exp and exp < now:
-            continue
-        areas = info.get("area")
-        if isinstance(areas, list):
-            covers = any(county in str(a.get("areaDesc", "")) or "雲林" in str(a) for a in areas)
-        elif isinstance(areas, dict):
-            covers = county in str(areas.get("areaDesc", ""))
-        else:
-            covers = True
-        if covers:
-            return {"land_warning": True, "text": hl or "颱風警報"}
-    return {"land_warning": False, "text": None}
 
 
 def _loc_of(o):
@@ -405,16 +242,6 @@ def _dig(o, path):
     return o
 
 
-def _parse_cwa_time(s):
-    for fmt in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            dt = datetime.strptime(s, fmt)
-            return dt if dt.tzinfo else dt.replace(tzinfo=TZ)
-        except ValueError:
-            continue
-    return None
-
-
 def _struct(o, depth=9):
     """回傳資料結構摘要（鍵名 + 型別 + 少量樣本），供校準欄位路徑用。"""
     if depth <= 0:
@@ -480,7 +307,7 @@ def _hourly_series(elems, now):
                 rec["wx"] = str(v.get("Weather") or v.get("天氣現象") or "")
     rows = []
     for t in sorted(series.keys()):
-        dt = _parse_cwa_time(t)
+        dt = parse_time(t)
         if dt and dt < now - timedelta(hours=1):   # 只留現在起的未來時段
             continue
         r = series[t]
@@ -607,7 +434,7 @@ def parse_nationwide_36h(recs, now):
                         pass
         rows = []
         for st in sorted(periods.keys()):
-            dt = _parse_cwa_time(st)
+            dt = parse_time(st)
             if dt and dt < now - timedelta(hours=12):
                 continue
             r = periods[st]
@@ -618,8 +445,16 @@ def parse_nationwide_36h(recs, now):
     return out
 
 
-def main():
-    now = datetime.now(TZ)
+def _load_json(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def main(now=None):
+    now = now or datetime.now(TZ)
     key_set = bool(os.environ.get("CWA_API_KEY"))
 
     warn = cwa_get(DATASETS["typhoon_warning"])
@@ -677,41 +512,14 @@ def main():
                   "h12": _rp("Past12hr"), "h24": rain24,
                   "d2": _rp("Past2days"), "d3": _rp("Past3days")}
 
-    typ = eval_typhoon(path, now)
-    warn_info = parse_warning(warn, now)
-
-    if typ:
-        # 對雲林有威脅（發布警報 或 侵襲機率≥10%）才進「搶收模式」；否則只「追蹤中」
-        threatening = warn_info["land_warning"] or (typ["invade_prob"] or 0) >= 0.10
-        status = {
-            "updated": now.strftime("%Y-%m-%d %H:%M"),
-            "source": "CWA opendata (W-C0034-005 路徑潛勢)",
-            "active": bool(threatening),
-            "tracking": (not threatening),
-            "name": typ["name"],
-            "warning": (warn_info["text"] if warn_info["land_warning"]
-                        else ("颱風接近中" if threatening else "追蹤中，暫無直接威脅")),
-            "land_warning": warn_info["land_warning"],
-            "invade_prob": typ["invade_prob"],
-            "eta_iso": typ["eta_iso"],
-            "eta_text": typ["eta_text"] or "追蹤中",
-            "min_dist_km": typ["min_dist"],
-            "rain_24h_mm": rain24,
-            "rain_1h_mm": rain1,
-            "rain": rain_multi,
-            "forecast_gust_ms": typ["gust"],
-            "track": typ["track"],
-            "past": typ.get("past"),
-            "now": typ.get("now"),
-        }
-    else:
-        status = {
-            "updated": now.strftime("%Y-%m-%d %H:%M"), "source": "CWA opendata",
-            "active": False, "tracking": False, "name": None, "warning": None,
-            "land_warning": False, "invade_prob": None, "eta_iso": None, "eta_text": None,
-            "min_dist_km": None, "rain_24h_mm": rain24, "rain_1h_mm": rain1, "rain": rain_multi,
-            "forecast_gust_ms": None, "track": None, "past": None, "now": None,
-        }
+    # 颱風欄位的判斷規則都在 typhoon_core.py：結束的颱風不算、這次抓不到就沿用上次的並保留資料時間（ty_updated）
+    ty = typhoon_fields(path, warn, now, _load_json("typhoon_status.json") if key_set else None,
+                        ref=(REF_LAT, REF_LNG), county=COUNTY, far_km=None)  # 使用者要求有颱風就亮紅點：只要還在活動就追蹤
+    if key_set and path is None:
+        print(f"::warning::這次抓不到氣象署颱風路徑資料，沿用上次的（資料時間 {ty['ty_updated']}）")
+    status = {"updated": now.strftime("%Y-%m-%d %H:%M"), "source": "CWA opendata (W-C0034-005 路徑潛勢)", **ty,
+              "rain_24h_mm": rain24, "rain_1h_mm": rain1, "rain": rain_multi,
+              "rain24_by_county": rain_by_county(rain_recs)}
 
     with open("typhoon_status.json", "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False, indent=2)
