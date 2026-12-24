@@ -72,7 +72,7 @@
   資料由 GitHub Actions 排程抓進 main（`update-prices.yml` 行情、`update-data.yml` 天氣，merchant-* 同理）。
 - **需要的 Secrets**：`CWA_API_KEY`（天氣颱風）；選配 `LINE_CHANNEL_ACCESS_TOKEN`、`LINE_TO`、`NOTIFY_WEBHOOK_URL`。
   **Variables**（選配，行情推播）：`NOTIFY_PRICE_CROPS`（例：甘藍,小白菜）、`NOTIFY_PRICE_MARKET`（預設 西螺）。
-- **主要檔案**：`index.html`／`merchant/index.html`（單檔 App）、`core.js`（兩支共用演算法，兩份須一致）、
+- **主要檔案**：`index.html`／`merchant/index.html`（單檔 App）、`core.js`（兩支共用演算法）、`live.js`（手機補行情）——後兩個各有兩份、須一致、
   `scripts/fetch_prices.py`＋`scripts/price_core.py`＋`scripts/http_retry.py`（行情管線，merchant/scripts 有同名副本）、
   `scripts/fetch_cwa.py`、`scripts/notify.py`、`scripts/backtest.py`（回測，結果在 `docs/backtest.md`）、
   `scripts/fetch_origin.py`（產地價→`origin.json`，務農）、`merchant/scripts/fetch_retail.py`（臺北市零售→`merchant/retail.json`）。
@@ -99,7 +99,7 @@
     - **比價預設比「主要品種」**（`mainVariety`），不要改回「全部綜合」：各市場品種組成不同（高雄韭菜混韭菜黃），
       回測 E 顯示會把「買到不同東西」當成便宜。價差 2 倍以上標「可能等級／包裝不同」；運費欄 `jb_freight`（元/公斤）。
     - **行情排程**：台灣 05–12 時每小時＋14 時（merchant 晚 30 分）；每月第一次（或格式變、`--full`）整段重抓 2 年，
-      其餘只抓近 14 天（index `last_full`）；`seen` 記每個交易日第一次抓到的時間。
+      其餘只抓近 14 天（index `last_full`；停更更久時 `incr_start` 從手上最後一天補起，最多 45 天）；`seen` 記每個交易日第一次抓到的時間。
       GitHub 排程常漏跑（實測 10 小時只跑 5 次）→ 天氣工作流最後一步 `scripts/kick_prices.sh` 在行情時段發現行情 55 分鐘沒跑就用
       workflow_dispatch 補（GITHUB_TOKEN 可觸發 dispatch，不需外部權杖；需 `actions: write`）。
     - **5 年封存** `prices/archive/NN_YYYY.json`（只有務農，`ARCHIVE_YEARS=5`）：滑出 2 年窗的資料搬進去；回填有時間預算
@@ -117,7 +117,15 @@
       上一頁：左上角 `#navBack`＋`NAV`（`navPush`／`navRestore`，含市場與捲動位置），`goBack()` 先關彈窗；走勢頁品種是下拉 `#dtlVar`；
       整頁回彈縮放不攔截 `.leaflet-container`（否則地圖放不大）；固定在底部的元素要放 `.wrap` 外（縮放的 transform 會讓 fixed 失效）。
     - **行情停更要亮紅燈（2026-12 農業部主機連不上 4 天、工作流卻全綠）**：`check_api` 開跑先探一次，連不上約 2 分鐘就放棄；
-      最後一步 `scripts/price_alarm.py` 停更滿 3 天才失敗（一天只紅一次，避免洗信箱）。
+      最後一步 `scripts/price_alarm.py` 停更滿 3 天才失敗，之後每 7 天再紅一次（價格由手機補，天天紅只會洗信箱）。
+    - **手機直接補行情 `live.js`（2026-12-24，務農 v1.1.8／進貨 v1.8.5）**：2026-12-21 起 `data.moa.gov.tw` 擋國外連線
+      （台灣的網路正常；GitHub 主機在國外抓不到）→ 前端自己向它要「後端還沒有的那幾天」，後端一小時內更新過就完全不動用。不要改回去的：
+      只能用**不帶自訂標頭的 GET**（它不收預檢，OPTIONS 回 405）；一次一個請求、回滿 9999 筆切半重抓；抓過的存 Cache Storage
+      （`vs-live-1`／`jb-live-1`，不在 SW 的清除前綴內）；計算跟 `price_core.py` 同規則（`tests/test_live.py` 用隨機資料比對）。
+      `NN_recent.json` 固定含近 14 天（`RECENT_DAYS`）：月初換檔時，手機算較上週、近 3 日均價才有資料。
+      LINE 推播、回測仍用後端資料，後端停更時不會有新的。**不可用第三方代理或跳板去抓農業部。**
+    - 市場檔讀不到 → `loadMarket` 回 null、畫面寫「讀不到」；示範數字只在整個 index 都讀不到時用（以前會冒充真資料）。
+    - 沒自己選品項時的預設清單 `DEF_WATCH` 同一次打開固定不變：補到新價後到貨量會變，卡片不能在手指底下換位置。
     - 名稱旁俗名：`core.js` 的 `COMMON`（批發名→常用俗名），搜尋也比對它；只放比批發名常用的。
     - **颱風地圖**：`tymap.js`（兩份一致）＋`vendor/leaflet/`（Leaflet 1.9.4，打開颱風詳情才載入）＋OpenStreetMap 底圖；
       後端 `typhoon_status.json` 多了 `past`（近 5 天已發生路徑）、`now`（氣象署觀測位置）、`track[].r70`。
@@ -127,8 +135,9 @@
     - 字級「大／特大」：操作列字級用 `min(rem, vw)` 封頂、卡片改上下排、`html{overflow-x:clip}`（整頁一變寬，彈窗 ✕ 會跑出畫面）。
   - **技能**：`.claude/skills/` 由 skl 的 app-bootstrap 安裝（清單見 `.claude/skills/.skl-vendor.json`）；
     更新：`python3 /tmp/skl/xin-toolkit/skills/app-bootstrap/scripts/bootstrap_app.py update --target .`。
-- **測試**：`pip install -r requirements-dev.txt && python -m pytest -q tests/`；`node --test tests/core.test.cjs`；
-  `node tests/e2e/smoke.cjs`（iPhone 13 尺寸；`E2E_ROOT=<資料副本> E2E_SPLIT=1` 可驗新格式與品種延後載入）。CI：`.github/workflows/test.yml`。
+- **測試**：`pip install -r requirements-dev.txt && python -m pytest -q tests/`；`node --test tests/core.test.cjs tests/live.test.cjs`；
+  `node tests/e2e/smoke.cjs`（iPhone 13 尺寸；`E2E_ROOT=<資料副本> E2E_SPLIT=1` 可驗新格式與品種延後載入；`tests/e2e/live.cjs` 驗手機補行情，
+  農業部的回應是假的、測試不連外）。CI：`.github/workflows/test.yml`。
 - **回測結論（docs/backtest.md；2026-10-31 補齊 5 年後重跑，2022-11～2026-10 樣本外）**：往年同期判斷勝過舊法
   （偏便宜命中 62.5% vs 57.4%）→ 後端 t 改用往年同期，但看板依使用者要求仍不顯示貴賤，只給 LINE 推播判斷；
   季節低價多進貨平均 −0.7% → 不做；採收預判誤差中位數 21%、45～60 天勝過「價格不變」、區間命中 39%（App 有說明）；
@@ -152,9 +161,9 @@
 - **新版要記得在 `CHANGELOG` 最上面加一筆**（版本號、日期、items 簡短列出改動），否則彈窗不會顯示新內容。
 
 ### 架構原則
-- **純前端 + 後端排程快取**：`index.html` 不含任何金鑰，只讀後端排程產出的靜態 JSON。
-  抓不到時一律退回示範資料、絕不白畫面（`loadIndex` / `loadMarket` / `loadWeather` /
-  `loadEvents` 都有 shape 檢查 + try/catch，失敗回 demo 或空物件）。
+- **純前端 + 後端排程快取**：`index.html` 不含任何金鑰，只讀後端排程產出的靜態 JSON
+  （唯一例外：`live.js` 直接讀農業部免金鑰的公開行情）。絕不白畫面：`loadIndex` / `loadWeather` /
+  `loadEvents` 都有 shape 檢查 + try/catch，失敗回 demo 或空物件；`loadMarket` 讀不到就說讀不到。
 - **CWA / 水利署 API 需授權金鑰、CORS 不保證** → 金鑰只放後端（`CWA_API_KEY` 環境變數 /
   GitHub Actions Secret），前端永遠不觸碰。
 - **動態 `ghBase`**：`resolveGhBase()` 在 `*.github.io` 下解析出 repo 根，前端由此讀 JSON。

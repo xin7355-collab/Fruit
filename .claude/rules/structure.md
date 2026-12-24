@@ -4,6 +4,8 @@ paths:
   - "merchant/index.html"
   - "core.js"
   - "merchant/core.js"
+  - "live.js"
+  - "merchant/live.js"
   - "sw.js"
   - "merchant/sw.js"
   - "scripts/**"
@@ -39,6 +41,10 @@ paths:
 - 2026-12-24：`scripts/price_alarm.py`（行情停更 3 天亮紅燈，`tests/test_price_alarm.py`）、兩支 `fetch_prices.check_api`；
   精準進貨改版（我的貨／全部／價格頁／看走勢，見 `merchant/CLAUDE.md`「畫面」）→ 上面精準進貨的 `digestHTML`、`qrChip`、排序、`PICK`、
   `renderCropPick`、`targetRows` 都已刪除（務農的還在）。e2e 可用 `E2E_APP=farmer|merchant` 只跑一支。
+- 2026-12-24 晚：`live.js`（兩份一致）＝手機直接向農業部補最新幾天。`needDays` 要抓哪幾天、`ranges` 併段、`rows` 排隊／重試／切半、
+  `aggregate`／`signalNext`／`merge` 跟後端同規則的計算、`update` 存手機、`bind(app)` 接到 App（`loaded`／`freshen`／`freshenCrop`／`refit`／
+  `state`／`cropState`）。兩支 App 的接點都叫 `LV`、`liveChanged`、`showUpdated`。測試 `tests/test_live.py`（跟 Python 比對）、
+  `tests/live.test.cjs`（連線與狀態）、`tests/e2e/live.cjs`（瀏覽器，`smoke.cjs` 會叫）。後端多了 `incr_start`、`RECENT_DAYS`。
 
 ## 這是什麼
 

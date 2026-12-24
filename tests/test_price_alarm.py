@@ -47,12 +47,19 @@ def test_latest_day_over_markets():
     ("2026-12-23", False, 0, "::warning::"),
     ("2026-12-22", False, 0, "::warning::"),      # 週日＋週一休市也會差 2 天
     ("2026-12-21", False, 1, "::error::"),
-    ("2026-12-20", True, 0, "不重複通知"),
+    ("2026-12-21", True, 0, "不重複通知"),
+    ("2026-12-20", False, 0, "每 7 天提醒"),      # 停更第 4 天：手機自己補得到價，不用天天亮紅燈
+    ("2026-12-14", False, 1, "::error::"),        # 第 10 天再提醒一次
     ("", True, 1, "::error::"),                   # 索引壞掉：不管今天吵過沒，都要講
 ])
 def test_decide(day, already, code, word):
     c, msg = pa.decide(day, NOW, already)
     assert c == code and word in msg
+
+
+def test_phone_days_same_as_app():
+    js = open(os.path.join(ROOT, "live.js"), encoding="utf-8").read()
+    assert int(re.search(r"maxDays: (\d+)", js).group(1)) == pa.PHONE_DAYS, "紅燈說的天數要跟 App 實際補的一樣"
 
 
 def fake_run(out, rc=0):

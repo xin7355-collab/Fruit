@@ -18,6 +18,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { chromium, devices } = require("playwright");
+const { checkLive, mockEmpty } = require("./live.cjs");
 
 // E2E_ROOT 可指向別的目錄（例如轉成新格式的資料副本）；E2E_SPLIT=1 時另外驗證「品種歷史點了才下載」
 const ROOT = process.env.E2E_ROOT || path.resolve(__dirname, "..", "..");
@@ -368,6 +369,7 @@ async function checkMerchantR4(ctx, browser, iphone, url) {
   // 📍 現在位置：同一個 iPhone 環境，給台中座標；沒權限時要說怎麼開
   for (const [perm, want] of [[true, "高雄市"], [false, "定位服務"]]) {
     const c2 = await browser.newContext({ ...iphone, serviceWorkers: "block", geolocation: { latitude: 22.63, longitude: 120.30 }, permissions: perm ? ["geolocation"] : [] });
+    await mockEmpty(c2);
     const q = await c2.newPage();
     await q.goto(url, { waitUntil: "networkidle" });
     if (await q.locator("#clModal.on").count()) await q.click("#closeCl");
@@ -806,6 +808,8 @@ async function visitTabs(page, name, tabs) {
   const { defaultBrowserType, ...iphone } = devices["iPhone 13"];   // 用 Chromium 跑 iPhone 尺寸/觸控/UA
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ ...iphone, serviceWorkers: "block" });
+  await mockEmpty(ctx);   // 手機直接補行情的測試在 live.cjs；其他測試都當作農業部沒有新資料
+  const live = (name) => checkLive({ browser, iphone, base, name, root: ROOT, out: OUT, check });
 
   let lsFarmer = [];
   const only = process.env.E2E_APP || "";
@@ -830,6 +834,7 @@ async function visitTabs(page, name, tabs) {
   await checkTyphoonMap(ctx, base, "farmer");
   await checkUpdateBar(ctx, base, "farmer");
   await checkMapPinch(ctx, base, "farmer");
+  await live("farmer");
   await f.page.goto(base, { waitUntil: "networkidle" });
   await visitTabs(f.page, "farmer", ["forecast", "harvest", "market"]);
   lsFarmer = await f.page.evaluate(() => Object.keys(localStorage));
@@ -858,6 +863,7 @@ async function visitTabs(page, name, tabs) {
   await checkNavBack(ctx, base + "merchant/");
   await checkYearStatsAndMonths(ctx, base + "merchant/", "merchant");
   await checkTargetPrice(ctx, base + "merchant/");
+  await live("merchant");
   await m.page.goto(base + "merchant/", { waitUntil: "networkidle" });
   await visitTabs(m.page, "merchant", ["weather", "market", "pick"]);
   const lsAll = await m.page.evaluate(() => Object.keys(localStorage));

@@ -407,6 +407,15 @@ def assign_file(mk, file_map, used):
     return f"prices/{n:02d}.json"
 
 
+def incr_start(now, old_data):
+    """增量抓取從哪天開始：平常是近 14 天；停更更久（例：2026-12 主機擋掉國外連線）就從手上最後一天接著補，
+    不然恢復後中間那段會一直缺到下個月整段重抓。每月都會整段重抓一次，缺口不會超過一個月
+    → 最多回頭 45 天，免得早就停止交易的小市場每小時都從很久以前重抓。"""
+    day = lambda n: (now - timedelta(days=n)).strftime("%Y-%m-%d")   # noqa: E731
+    last = max((max(s) for s in old_data.values() if s), default=day(0))
+    return datetime.fromisoformat(max(day(45), min(day(INCR_DAYS - 1), last))).replace(tzinfo=TZ)
+
+
 def check_api(now, getter=None, sleep=time.sleep):
     """先用一個市場的近 7 天試一次（照常重試）。連不上就立刻結束：
     以前主機整個掛掉時，仍會逐日探索、逐市場重試，空轉 2 小時 20 分才放棄，還會擋住下一輪排程。
@@ -487,8 +496,7 @@ def main():
         if full_all:
             old_data = old_var = None
         incremental = old_data is not None
-        fstart = (now - timedelta(days=INCR_DAYS - 1)).replace(hour=0, minute=0, second=0, microsecond=0) \
-            if incremental else start
+        fstart = incr_start(now, old_data) if incremental else start
         recs, bad_chunks = fetch_market_all(query, fstart, now)
         if bad_chunks:
             consecutive_fail += 1

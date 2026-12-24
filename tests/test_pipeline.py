@@ -355,6 +355,30 @@ def test_write_market_three_files_stable_and_lossless(fp, pc, tmp_path, monkeypa
     assert "sum" in json.load(open(p["recent"]))
 
 
+def test_recent_file_overlaps_two_weeks_at_month_start(fp, pc, tmp_path, monkeypatch):
+    """月初手機補最新一天時只有當月檔的品種可用：要有 7～11 天前的價，「比上週」才算得出來。"""
+    monkeypatch.chdir(tmp_path)
+    os.makedirs("prices")
+    s = {(date(2026, 11, 1) + timedelta(days=i)).isoformat(): {"avg": i + 1, "qty": 1} for i in range(33)}   # 11/1～12/3
+    data, variants = {"甘藍": s}, {"甘藍": {"初秋": s}}
+    p = pc.write_market("prices/01.json", "台中", datetime(2026, 12, 3, 9, tzinfo=fp.TZ), data, variants, {})
+    r, h = json.load(open(p["recent"])), json.load(open(p["file"]))
+    assert min(r["data"]["甘藍"]) == min(r["variants"]["甘藍"]["初秋"]) == r["since"] == "2026-11-19"
+    assert max(h["data"]["甘藍"]) == "2026-11-30", "歷史檔照樣只到上個月底（同月內才會逐位元不變）"
+    assert pc.read_market({"name": "台中", **p}) == (data, variants), "重疊的日子合併後不多不少"
+    p = pc.write_market("prices/01.json", "台中", datetime(2026, 12, 20, 9, tzinfo=fp.TZ), data, variants, {})
+    assert json.load(open(p["recent"]))["since"] == "2026-12-01", "過了月中就只放本月"
+
+
+def test_incremental_start_covers_long_outage(fp):
+    now = datetime(2026, 12, 24, 9, 30, tzinfo=fp.TZ)
+    at = lambda *days: fp.incr_start(now, {"甘藍": dict.fromkeys(days, 1), "空的": {}}).isoformat()   # noqa: E731
+    assert at("2026-12-01", "2026-12-23") == "2026-12-11T00:00:00+08:00", "平常只抓近 14 天"
+    assert at("2026-12-04") == "2026-12-04T00:00:00+08:00", "停更 20 天：從最後一天接著補"
+    assert at("2026-07-01") == "2026-11-09T00:00:00+08:00", "早就沒交易的市場最多回頭 45 天"
+    assert fp.incr_start(now, {}).isoformat() == "2026-12-11T00:00:00+08:00"
+
+
 def series_from(pairs):
     return {d: {"avg": a, "qty": q} for d, a, q in pairs}
 
@@ -478,7 +502,8 @@ def test_incremental_fetch_merges_window(fp, pc, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     os.makedirs("prices")
     FixedNow(fp, "2026-10-30T09:00:00").install(monkeypatch, fp)
-    old = {"甘藍": {"2025-06-01": {"avg": 11.0, "high": 11.0, "mid": 11.0, "low": 11.0, "qty": 10}}}
+    one = {"avg": 11.0, "high": 11.0, "mid": 11.0, "low": 11.0, "qty": 10}
+    old = {"甘藍": {"2025-06-01": one, "2026-10-28": one}}
     paths = pc.write_market("prices/01.json", "台北一", datetime(2026, 10, 1, tzinfo=fp.TZ), old, {}, {})
     json.dump({"fmt": fp.FMT, "last_full": "2026-10-01", "markets": [{"name": "台北一", **paths, "dom": ["甘藍"], "closed": []}],
                "categories": {"甘藍": "蔬菜"}, "latest": {}, "latest_var": {}},
@@ -497,7 +522,7 @@ def test_incremental_fetch_merges_window(fp, pc, tmp_path, monkeypatch):
     assert seen == [("2026-10-17", "2026-10-30")], f"本月已整段重抓過 → 只抓近 14 天：{seen}"
     ix = json.load(open("prices_index.json"))
     d, _ = pc.read_market(ix["markets"][0])
-    assert set(d["甘藍"]) == {"2025-06-01", "2026-10-29"}, "新抓的日子要併進舊資料、舊的保留"
+    assert set(d["甘藍"]) == {"2025-06-01", "2026-10-28", "2026-10-29"}, "新抓的日子要併進舊資料、舊的保留"
     assert ix["fmt"] == fp.FMT and ix["markets"][0]["vfile"].endswith("_v.json")
 
 

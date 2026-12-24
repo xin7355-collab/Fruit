@@ -26,10 +26,12 @@
     運費 `jb_freight`（元/公斤）只加在別的市場；價差 2 倍以上標「可能等級／包裝不同」；結論寫在 `CMP_BT_NOTE`。
   - 零售參考 `retail.json` 由 `scripts/fetch_retail.py` 產生（臺北市公有零售市場月均價）；卡片先給零售價，倍數只當參考（回測 F）。
 - **2026-10-31 起共用**：`merchant/core.js`（＝根目錄 core.js，前端共用演算法）、`merchant/scripts/price_core.py`（＝scripts/price_core.py，
-  行情三檔格式 NN.json／NN_v.json／NN_recent.json＋看板摘要 sum、增量抓取）。兩份內容須一致（測試會比對），改一邊就複製到另一邊。
+  行情三檔格式 NN.json／NN_v.json／NN_recent.json＋看板摘要 sum、增量抓取）、`merchant/live.js`（＝根目錄 live.js，手機直接向農業部補行情；
+  為什麼、不能改的地方見根目錄 `CLAUDE.md`）。兩份內容須一致（測試會比對），改一邊就複製到另一邊。
   專案工作守則（授權、隱私、做事方式）以根目錄 `CLAUDE.md` 為準。
 - **測試（改程式後必跑）**：`pip install -r requirements-dev.txt && python -m pytest -q tests/`（離線、兩支 App 都測）；
-  `node tests/e2e/smoke.cjs`（iPhone 13 尺寸冒煙，截圖在 test-results/）。CI：`.github/workflows/test.yml`。
+  `node --test tests/core.test.cjs tests/live.test.cjs`；`node tests/e2e/smoke.cjs`（iPhone 13 尺寸冒煙，截圖在 test-results/）。
+  CI：`.github/workflows/test.yml`。
 - **技能**：`.claude/skills/` 由 skl 的 app-bootstrap 安裝（清單見 `.claude/skills/.skl-vendor.json`）；
   更新：`python3 /tmp/skl/xin-toolkit/skills/app-bootstrap/scripts/bootstrap_app.py update --target .`。
 
@@ -60,9 +62,9 @@
 
 ## 架構原則
 
-- **純前端 + 後端排程快取**：`index.html` 不含任何金鑰，只讀後端排程產出的靜態 JSON。
-  抓不到時一律退回示範資料、絕不白畫面（`loadIndex` / `loadMarket` / `loadForecast` /
-  `loadWeather` / `loadEvents` 都有 shape 檢查 + try/catch，失敗回 demo 或空物件）。
+- **純前端 + 後端排程快取**：`index.html` 不含任何金鑰，只讀後端排程產出的靜態 JSON
+  （唯一例外：`live.js` 直接讀農業部免金鑰的公開行情）。絕不白畫面：`loadIndex` / `loadForecast` /
+  `loadWeather` / `loadEvents` 都有 shape 檢查 + try/catch，失敗回 demo 或空物件；`loadMarket` 讀不到就說讀不到。
 - **CWA API 需授權金鑰、CORS 不保證** → 金鑰只放後端（`CWA_API_KEY` 環境變數 /
   GitHub Actions Secret），前端永遠不觸碰。
 - **動態 `ghBase`**：`resolveGhBase()` 在 `*.github.io` 下解析出 repo 根，前端由此讀 JSON。
@@ -71,12 +73,15 @@
 
 - **我的貨**（`renderBoard`，`MKTMODE="list"`）：一列一樣，大字用 `bigName`（俗名優先，`KEEP_NAME` 例外），右邊是主要品種的價與「比上週多／少」。
   最上面 `dayLineHTML` 寫哪一天的價，`OLD_WARN_DAYS`(3) 天沒新價變黃底；`LIVE=false` 時出「示範數字」橫幅。
+  日期下面固定一行寫手機補價的進度（正在抓／幾點更新／抓不到），同一行換字，列表才不會跳；失敗時有「再抓一次」`#liveRetry`。
+  補到新價由 `liveChanged(市場, 作物)` 重畫正在看的那頁：「全部」只換數字不重排，走勢頁有展開或正在打字就先不動。
 - **全部**（`#view-pick`，`renderPick`／`toggleWatch`）：大圖格依到貨量排，點一下加入、再點拿掉；存 `S.setWatch`，
   以原始清單增減（不可用 `watchCrops()` 回存，會刪掉這個市場目前沒資料的）。設定裡已沒有勾選表。
 - **價格頁**（`renderPrice`，`"detail"`）：品種大按鈕（`varList`，最多兩列＋「還有 N 種」）、批發價、`calcPrices` 算出的四個價。
   iPhone 要一個畫面看完（e2e 檢查底部 ≤664px）。費用 `CALC_DEF`／`CALC_LIM`／`jb_calc`。
 - **看走勢**（`renderTrend`，`"trend"`）：K 線、12 個月、比其他市場、檢查開價、目標價、零售、更多數字、每天的價格、怎麼挑。品種歷史大檔這裡才下載。
-- **比各市場**（`#view-compare`，`openCompare`）：從「看走勢」或設定進去，不在底部選單。
+- **比各市場**（`#view-compare`，`openCompare`）：從「看走勢」或設定進去，不在底部選單。畫面一出來就用一個請求抓那種作物全台的最新價
+  （`LV.freshenCrop`，10 分鐘一次、失敗也算，否則重畫會一直重試），點進別的市場第一眼就是同一個價。
 - `syncHead()` 設 `<html data-page>`，頁首按鈕與底部選單由 CSS 依它顯示；`goHome()` 清掉上一頁紀錄並換回 `S.market`。
 - 顏色變數名沿用舊的但意思不同：`--paper`＝字、`--leaf`＝強調底色（配白字）、`--panel`＝白卡。
 

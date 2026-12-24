@@ -538,15 +538,22 @@
 
 <script src="core.js"></script>
 <script src="tymap.js"></script>
+<script src="live.js"></script>
 <script>
 /* 共用演算法放在 core.js（兩支 App 同一份內容、有單元測試）：這裡直接取用，不再各寫一份 */
 const {doyOf,weekOf,median,pctile,sortedEntries,mergeSeries,toLunar}=Core;
 /* ══════ 基礎 ══════ */
-const VERSION="v1.8.4";
+const VERSION="v1.8.5";
 /* 版本更新紀錄（最新在最上面）。未來每次改版就在陣列最前面新增一筆：
    {v:版本, date:"YYYY-MM-DD", title:"一句話重點", items:[本次更新條列…]}。
    會顯示在「設定→關於 App→更新內容」，改版後第一次開啟也會自動彈一次本版。 */
 const CHANGELOG=[
+  {v:"v1.8.5", date:"2026-12-24", title:"價格又會更新了", items:[
+    "【修正】農業部 12/21 起擋掉國外連線，我們放在國外的主機抓不到，價格停在 12/20。改由你的手機直接向農業部抓最新幾天，打開 App 就會自己補。",
+    "【新增】最上面會寫幾點更新的；抓不到時會寫原因，可以按「再抓一次」。比各市場也會先抓最新的價。",
+    "【新增】抓過的價格存在手機，市場裡沒訊號時打開也看得到。",
+    "【修正】某個市場的資料讀不到時，以前會放示範數字，看起來像真的；現在直接寫「讀不到」。",
+  ]},
   {v:"v1.8.4", date:"2026-12-24", title:"大改版：我的貨、價格自動算、淺色大字", items:[
     "【改版】打開就是「我的貨」，只列你在賣的；到「全部」點一下加入、再點一下拿掉。",
     "【新增】點一樣進去，自動算好農民實拿、你的成本、直接跟農民買、你要賣多少。手續費和運費先放估計值，請按「改費用」改成你實際付的。",
@@ -695,6 +702,10 @@ async function loadIndex(){
    品種歷史(ent.vfile，約占 2/3 大小)等點品種時才下載(ensureVariants)。舊格式(品種在歷史檔裡)照樣相容。
    JSON 一律 cache:"no-cache"：每次都向伺服器確認(ETag)，沒變就回 304 不重下載。 */
 const MSUM={},VARFULL={},VARLOAD={};
+/* 後端抓不到農業部時（2026-12-21 起它擋國外連線，GitHub 主機在國外），由使用者在台灣的手機自己補最新幾天。
+   規則、計算都在 live.js；live.js 沒載到時 LV＝null，其他功能照舊 */
+const LV=window.MoaLive?MoaLive.bind({box:"jb-live-1",index:()=>INDEX,data:MDATA,vars:MVAR,sum:MSUM,full:VARFULL,today:()=>todayISO(),changed:liveChanged}):null;
+/* 真資料讀不到回 null，呼叫的地方要說「讀不到」。以前會默默換成示範數字，畫面看起來跟真的一樣 */
 async function loadMarket(mk){
   if(MDATA[mk])return MDATA[mk];
   const ent=((INDEX&&INDEX.markets)||[]).find(m=>m.name===mk);
@@ -703,11 +714,12 @@ async function loadMarket(mk){
       const [r,r2]=await Promise.all([fetch(`${base}/${ent.file}`,{cache:"no-cache"}),
         ent.recent?fetch(`${base}/${ent.recent}`,{cache:"no-cache"}).catch(()=>null):Promise.resolve(null)]);
       if(r.ok){const j=await r.json();const d=(j&&j.data)||{},v=(j&&j.variants)||{};
-        VARFULL[mk]=!ent.vfile;
-        try{if(r2&&r2.ok){const k=await r2.json();mergeSeries(d,k&&k.data);
+        let upd=INDEX.updated;VARFULL[mk]=!ent.vfile;
+        try{if(r2&&r2.ok){const k=await r2.json();upd=(k&&k.updated)||upd;mergeSeries(d,k&&k.data);
           const kv=(k&&k.variants)||{};for(const c in kv){v[c]=v[c]||{};mergeSeries(v[c],kv[c]);}
           MSUM[mk]=(k&&k.sum)||null;}}catch(e){}
-        MDATA[mk]=d;MVAR[mk]=v;return MDATA[mk];}}catch(e){}}
+        MDATA[mk]=d;MVAR[mk]=v;if(LV)await LV.loaded(mk,upd);}}catch(e){}
+    return MDATA[mk]||null;}
   MDATA[mk]=demoMarketData(mk);MVAR[mk]={};VARFULL[mk]=true;return MDATA[mk];}
 function ensureVariants(mk){
   if(VARFULL[mk])return Promise.resolve(true);
@@ -718,7 +730,7 @@ function ensureVariants(mk){
     if(!j)throw 0;const hv=j.variants||{};const cur=MVAR[mk]||{};
     for(const c in hv){const merged={};for(const lab in hv[c])merged[lab]=Object.assign({},hv[c][lab],(cur[c]||{})[lab]||{});
       cur[c]=Object.assign({},cur[c]||{},merged);}
-    MVAR[mk]=cur;VARFULL[mk]=true;return true;}).catch(()=>{VARLOAD[mk]=null;return false;});
+    MVAR[mk]=cur;VARFULL[mk]=true;if(LV)LV.refit(mk);return true;}).catch(()=>{VARLOAD[mk]=null;return false;});
   return VARLOAD[mk];}
 async function loadWeather(){
   try{const r=await fetch(`${resolveGhBase()}/typhoon_status.json`,{cache:"no-cache"});if(!r.ok)throw 0;
@@ -781,11 +793,14 @@ function wholesaleOf(d){return cropMap()[d];}
 function seriesFor(d){const w=wholesaleOf(d);return (w&&MDATA[MARKET]&&MDATA[MARKET][w])||{};}
 function availableCrops(){const d=MDATA[MARKET]||{};return Object.keys(cropMap()).filter(disp=>{const w=cropMap()[disp];
   return d[w]&&Object.values(d[w]).some(v=>v&&v.avg>0);});}
-/* 還沒自己選過時先放到貨量最大的幾樣：水果 6、蔬菜 4（一個畫面捲一下看得完，其餘到「全部」挑） */
-function defaultWatch(){const av=availableCrops(),lat=(INDEX&&INDEX.latest&&INDEX.latest[MARKET])||{};
+/* 還沒自己選過時先放到貨量最大的幾樣：水果 6、蔬菜 4（一個畫面捲一下看得完，其餘到「全部」挑）。
+   同一次打開固定不變：手機補到新價格後到貨量會變，不固定的話列表會在手指底下換位置 */
+const DEF_WATCH={};
+function defaultWatch(){if(DEF_WATCH[MARKET])return DEF_WATCH[MARKET];
+  const av=availableCrops(),lat=(INDEX&&INDEX.latest&&INDEX.latest[MARKET])||{};
   const q=c=>+((lat[cropMap()[c]]||{}).qty)||0;
   const top=(cat,n)=>av.filter(c=>cropCat(c)===cat).sort((a,b)=>q(b)-q(a)).slice(0,n);
-  return [...top("水果",6),...top("蔬菜",4)];}
+  const w=[...top("水果",6),...top("蔬菜",4)];if(w.length)DEF_WATCH[MARKET]=w;return w;}
 function watchCrops(){let w=S.watch(MARKET);const av=availableCrops();if(!Array.isArray(w))return defaultWatch();return w.filter(c=>av.includes(c));}  /* 未設定→預設常用；設定後為精確集合 */
 /* 看照片直接連 Google 圖片搜尋（零版權，不自存圖） */
 function cropSearchURL(crop,variety){const q=(variety&&variety!==crop)?`${variety} ${crop}`:crop;
@@ -944,10 +959,17 @@ function marketDay(){const l=(INDEX&&INDEX.latest&&INDEX.latest[MARKET])||{};
 function dayCh(iso){return `${+iso.slice(5,7)} 月 ${+iso.slice(8)} 日`;}
 /* 價格是哪一天的、舊了沒：以前行情停更時畫面看起來跟平常一樣，會拿好幾天前的價去進貨 */
 const OLD_WARN_DAYS=3;
-function dayLineHTML(){const d=marketDay(),n=Math.round(daysBetween(d,todayISO()));
-  const when=n<=0?"今天":n===1?"昨天":`${n} 天前`;
-  const tail=n<2?"":n<OLD_WARN_DAYS?"<br>之後還沒有新價格":`<br><b>已經 ${n} 天沒有新價格</b>，進貨前先問市場`;
-  return `<p class="dayline${n>=OLD_WARN_DAYS?" old":""}"><strong>${dayCh(d)}</strong>（${when}）批發價，每${UNIT==="tai"?"台斤":"公斤"}${tail}</p>`;}
+function stamp(ms){const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+/* 第三行是手機補價的進度（抓取中／幾點更新／抓不到）：一直佔同一行換字，補到時下面的列表才不會往上跳、害人點錯 */
+function dayLineHTML(){const d=marketDay(),n=Math.round(daysBetween(d,todayISO())),lv=LV?LV.state(MARKET):{};
+  const when=n<=0?"今天":n===1?"昨天":`${n} 天前`,at=lv.at?stamp(lv.at):"";
+  const wait=lv.st==="wait",fail=lv.st==="fail",old=!wait&&(n>=OLD_WARN_DAYS||(fail&&n>=2));
+  const tail=wait?"正在抓最新價格…"
+    :old?`<b>已經 ${n} 天沒有新價格</b>，進貨前先問市場`+(fail?`<br>${MoaLive.whyText(lv.why)}`:"")
+    :fail?"暫時抓不到更新的價格"
+    :n>=2?"之後還沒有新價格":at.slice(0,10)===todayISO()?`${at.slice(11)} 更新`:"";
+  return `<div class="dayline${old?" old":""}"><strong>${dayCh(d)}</strong>（${when}）批發價，每${UNIT==="tai"?"台斤":"公斤"}${tail?`<br>${tail}`:""}`+
+    (old&&fail?`<button type="button" class="linebtn wide" id="liveRetry">再抓一次</button>`:"")+`</div>`;}
 /* 今日休市：後端從 API 的「休市」列收集各市場休市日（例：西螺週日），避免把「今天沒行情」誤會成資料壞了 */
 function closedNoteHTML(){const ent=((INDEX&&INDEX.markets)||[]).find(m=>m.name===MARKET);
   return ((ent&&ent.closed)||[]).includes(todayISO())?`<p class="closedbar">今天${MARKET}市場休市</p>`:"";}
@@ -983,6 +1005,9 @@ function targetHits(disp){const o=targets(),out=[];
 function renderBoard(){
   document.getElementById("mktDetail").style.display="none";
   document.getElementById("mktList").style.display="";
+  if(LIVE&&!MDATA[MARKET]){document.getElementById("board").innerHTML=`<div class="empty">讀不到${MARKET}市場的資料，請確認手機有網路。</div>
+      <button type="button" class="bigbtn" id="mkRetry">再試一次</button>`;
+    document.getElementById("mkRetry").onclick=()=>location.reload();syncHead();return;}
   const w=watchCrops(),list=CAT_ORDER.flatMap(cat=>w.filter(c=>cropCat(c)===cat)),day=marketDay();
   const rows=list.map(disp=>{const mv=mainVar(disp),pv=priceView(disp,mv||undefined),nm=bigName(disp);
     const sub=mv&&mv!==nm&&mv!==disp?mv:"";
@@ -995,8 +1020,23 @@ function renderBoard(){
     `<button type="button" class="bigbtn" id="goPick">＋ 加水果、蔬菜</button>`;
   document.querySelectorAll("#board .row").forEach(b=>b.onclick=()=>openDetail(b.dataset.c));
   document.getElementById("goPick").onclick=()=>{navPush();switchTab("pick");};
+  const again=document.getElementById("liveRetry");if(again)again.onclick=()=>LV.freshen(MARKET,true);
   syncHead();
 }
+function showUpdated(){const at=LV&&LV.state(MARKET).at;
+  document.getElementById("updated").textContent=LIVE?"行情更新："+(at?stamp(at)+"（手機直接抓）":INDEX.updated||"—"):"示範資料";}
+/* 手機補到新價格、或抓取進度變了 → 重畫正在看的那一頁（mk＝哪個市場；比價是 w＝哪種作物）。
+   走勢頁正在打字、展開細節時不重畫：會把打的字和展開的都弄掉，而且那頁寫著是哪一天的價，下次打開就是新的 */
+function liveChanged(mk,w){const t=curTab();showUpdated();
+  if(t==="compare"){if(!w||w===cropMap()[document.getElementById("cmpCrop").value]){populateCmpVar();renderCompare();}return;}
+  if(mk!==MARKET)return;
+  if(t==="pick"){document.querySelectorAll("#pickGrid .tile").forEach(b=>{const pv=priceView(b.dataset.c,mainVar(b.dataset.c)||undefined);
+      if(pv)b.querySelector(".t-px").textContent=pxU(pv.avg).toFixed(1);});return;}   // 只換數字、不重排：手指下的格子不能跑掉
+  if(t!=="market")return;
+  if(MKTMODE==="list"){renderBoard();return;}
+  const box=document.getElementById("mktDetail"),px=()=>(box.querySelector("#wPrice")||{}).textContent,was=px();
+  if(MKTMODE==="trend"&&(box.querySelector("details[open]")||box.contains(document.activeElement)))return;
+  drawDetail();if(was&&px()&&px()!==was)toast("剛抓到最新價格");}
 
 /* ── 全部：大圖格挑貨。照到貨量排（常賣的在前面），最近沒到貨的收在最下面 ── */
 const PICK_FRESH_DAYS=14;
@@ -1079,7 +1119,7 @@ function renderPrice(disp,variety){
   const line=(t,d,v)=>`<div class="c-row"><span><span class="c-t">${t}</span><span class="c-d">${d}</span></span><span class="c-v mono">${v}</span></div>`;
   const no=r.farm<=0;   // 便宜的菜扣完運費紙箱可能倒貼：照實說，不顯示負數
   const lag=Math.round(daysBetween(pv.date,todayISO()));
-  box.innerHTML=vb+`<div class="tagcard"><span><span class="g-t">${MARKET}市場批發價</span><span class="g-d">${lag>=OLD_WARN_DAYS?`${pv.date.slice(5).split("-").map(Number).join("/")}（${lag}天前）`:dayCh(pv.date)}</span></span>`+
+  box.innerHTML=vb+`<div class="tagcard"><span><span class="g-t">${MARKET}市場批發價</span><span class="g-d">${lag>=OLD_WARN_DAYS?`${pv.date.slice(5).split("-").map(Number).join("/")}（${LV&&LV.state(MARKET).st==="wait"?"更新中":lag+"天前"}）`:dayCh(pv.date)}</span></span>`+
       `<span class="g-p"><span class="mono${n1(pv.avg).length>4?" x1":""}" id="wPrice">${n1(pv.avg)}</span> 元</span></div>
     <div class="calc" id="calc">`+
       line(`${who}送市場，實拿`,`扣 ${num(cfg.fee)}%、運費紙箱 ${num(pxU(cost))} 元`,no?"不夠運費":n1(r.farm)+" 元")+
@@ -1458,12 +1498,14 @@ function openSettings(){applyFont();document.getElementById("modal").classList.a
 function closeSettings(){document.getElementById("modal").classList.remove("on");}
 document.getElementById("fsRow").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.fs=b.dataset.v;applyFont();});
 /* 換市場。自己選過的「我的貨」跟著帶到還沒選過的市場：賣的東西不會因為看別的市場就不一樣 */
+let WANT_MK="";   // 連續換兩次時只認最後選的（先選的可能比較晚下載完）
 async function switchMarket(mk){
-  if(!mk||mk===MARKET)return;
+  WANT_MK=mk;if(!mk||mk===MARKET)return;
+  const ok=await loadMarket(mk);if(WANT_MK!==mk)return;
+  if(!ok){toast(`讀不到${mk}市場的資料，請確認手機有網路`);syncHead();return;}   // syncHead 會把選單轉回原本的市場
   const mine=S.watch(MARKET);MARKET=mk;S.market=mk;
-  await loadMarket(mk);
   if(Array.isArray(mine)&&!Array.isArray(S.watch(mk)))S.setWatch(mk,mine);
-  goHome();
+  goHome();showUpdated();if(LV)LV.freshen(mk);
 }
 document.getElementById("mktSelBoard").addEventListener("change",e=>switchMarket(e.target.value));
 document.getElementById("unitBtn").addEventListener("click",()=>setUnit(UNIT==="tai"?"kg":"tai"));
@@ -1702,17 +1744,23 @@ const CMP_BT_NOTE=`<details class="cmpbt"><summary>跨市場進貨真的比較�
   <p>・真的有比較便宜的市場時，固定去那裡就拿到大部分好處；天天換市場只多省 0～2%。</p></details>`;
 /* 運費（元/公斤，從別的市場運回你的市場）：設了才把「含運價」拿來排最便宜，避免為了便宜 2 元跑遠路反而虧 */
 function freightPerKg(){const v=parseFloat((()=>{try{return localStorage.getItem("jb_freight");}catch(e){return null;}})());return (v>0&&v<200)?v:0;}
+/* 比價那一種作物的最新價：手機一個請求抓全台（live.js freshenCrop），抓完會再叫一次 renderCompare */
+function cmpLiveHTML(w){const s=LV?LV.cropState(w):{};
+  return s.st==="wait"?`<p class="mkt-label">正在抓各市場的最新價格…</p>`
+    :s.st==="fail"?`<p class="mkt-label">抓不到更新的價格，先列之前的。${MoaLive.whyText(s.why)}。</p><button type="button" class="linebtn wide" id="cmpRetry">再抓一次</button>`:"";}
 function renderCompare(){
   const crop=document.getElementById("cmpCrop").value;const box=document.getElementById("cmpResult");
   const vsel=document.getElementById("cmpVar");const variety=(vsel&&vsel.style.display!=="none")?vsel.value:"";
   const w=cropMap()[crop];const latest=(INDEX&&INDEX.latest)||{};const lv=(INDEX&&INDEX.latest_var)||{};const rows=[];
+  if(LV)LV.freshenCrop(w);   // 不用補就什麼都不做；要補會先變成「抓取中」，下面就畫得出來
+  const live=cmpLiveHTML(w),bindRetry=()=>{const b=document.getElementById("cmpRetry");if(b)b.onclick=()=>{LV.freshenCrop(w,true);renderCompare();};};
   for(const mk of marketNames()){
     let cell=null;
     if(variety){const m=lv[mk];cell=m&&m[w]?m[w][variety]:null;}   // 指定品種
     else{const lm=latest[mk];cell=lm?lm[w]:null;}                 // 全部綜合(母作物)
     if(cell&&cell.avg>0)rows.push({mk,avg:cell.avg,date:cell.date||""});
   }
-  if(!rows.length){box.innerHTML=`<div class="empty">此品項${variety?"（"+variety+"）":""}目前各市場無行情資料。${variety?"可改回「全部綜合」。":""}</div>`;return;}
+  if(!rows.length){box.innerHTML=live+`<div class="empty">此品項${variety?"（"+variety+"）":""}目前各市場無行情資料。${variety?"可改回「全部綜合」。":""}</div>`;bindRetry();return;}
   /* 只讓「近 4 天內有成交」的市場參加排名：最後成交在幾個月前的舊價排到最後、標「舊價」，不可標最便宜
      （否則會把 8 月的價格拿來跟今天比，誤導進貨） */
   const newest=rows.reduce((m,r)=>r.date>m?r.date:m,"");
@@ -1731,7 +1779,7 @@ function renderCompare(){
     (fr>0&&r.mk!==MARKET?` · 含運 ${pxU(r.eff).toFixed(1)}`:"")+
     (odd(r)?` · <em class="cmpodd">⚠ 價差特別大，可能等級／包裝不同，先看貨</em>`:"");
   const mixed=!variety&&vsel&&vsel.style.display!=="none";
-  box.innerHTML=(variety?`<p class="mkt-label">正在比 <b>${crop}·${variety}</b> 各市場價（低→高）</p>`:"")+
+  box.innerHTML=live+(variety?`<p class="mkt-label">正在比 <b>${crop}·${variety}</b> 各市場價（低→高）</p>`:"")+
     (mixed?`<p class="mkt-label cmpmix">⚠ 全部綜合＝各市場所有品種混在一起的均價，各市場賣的品種不一樣，比起來不準；建議在上面選品種。</p>`:"")+
     rows.map((r,i)=>`<button class="cmprow ${i===0&&!r.stale?'cheap':''}${r.stale?' old':''}" data-mk="${r.mk}">
     <span class="rk">${i+1}</span><span class="mk">${r.mk}<small>${r.date}${extra(r)}</small></span>
@@ -1739,14 +1787,16 @@ function renderCompare(){
     ${i===0&&!r.stale?'<span class="best">最便宜</span>':''}${r.stale?'<span class="best oldtag">舊價</span>':''}<span class="chev">›</span></button>`).join("")+
     CMP_BT_NOTE;
   box.querySelectorAll(".cmprow").forEach(el=>el.onclick=()=>openCompareRow(el.dataset.mk,crop,variety));   // 點進去看該市場 K線(帶品種)
+  bindRetry();
 }
 function openCompare(crop){navPush();CUR=crop||null;switchTab("compare");window.scrollTo(0,0);}
 /* 從比價點某市場 → 看那個市場的價格頁。只是看一下，不改「我的市場」（以前會連設定一起換掉，回來變成別的市場） */
 async function openCompareRow(mk,crop,variety){
   if(!mk||!crop)return;
-  await loadMarket(mk);
+  if(!await loadMarket(mk)){toast(`讀不到${mk}市場的資料，請確認手機有網路`);return;}
   navPush();NAV_MUTE++;   // 比價→價格頁算一步：返回直接回比價
   try{MARKET=mk;switchTab("market");openDetail(crop,variety||null);}finally{NAV_MUTE--;updateBackBtn();}
+  if(LV)LV.freshen(mk);
 }
 document.getElementById("cmpCrop").addEventListener("change",()=>{populateCmpVar();renderCompare();});
 /* 比價打字搜尋（2026-10-31 使用者要求：除了下拉選單也要能打字）：跨蔬菜水果、認得俗名；點一項就切過去比價 */
@@ -1841,11 +1891,11 @@ window.addEventListener("resize",()=>{if(INDEX)syncHead();});
   const vl=document.getElementById("verLabel");if(vl)vl.textContent=APP_NAME+" "+VERSION;
   const av=document.getElementById("aboutVer");if(av)av.textContent="版本 "+VERSION;
   const {index,live}=await loadIndex();INDEX=index;LIVE=live;
-  document.getElementById("updated").textContent=live?"行情更新："+(index.updated||"—"):"示範資料";
   const names=marketNames();MARKET=names.includes(S.market)?S.market:names[0];
   await loadMarket(MARKET);
   WEVENTS=await loadEvents();
-  renderBoard();
+  renderBoard();showUpdated();
+  if(LV)LV.freshen(MARKET);   // 背景補，補到會自己重畫；不等它
   WEATHER=await loadWeather();FORECAST=await loadForecast();loadRetail();
   updateTyDot(); // 有颱風：底部「天氣」亮紅點
   maybeShowWhatsNew();   // 改版後第一次開啟：自動跳「更新內容」一次
@@ -1870,7 +1920,8 @@ function showUpdateBar(v){if(document.getElementById("updBar"))return;
     try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update();}catch(e){}
     location.reload();};
   document.body.appendChild(b);}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate(false);});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;checkUpdate(false);
+  if(LV&&INDEX)LV.freshen(MARKET);});   // 切回 App：隔了 10 分鐘以上才會真的去抓
 setTimeout(()=>checkUpdate(true),3000);
 /* PWA：註冊 Service Worker（可安裝到主畫面、離線可用）。失敗不影響網頁運作。 */
 if("serviceWorker" in navigator){

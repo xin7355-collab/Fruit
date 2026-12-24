@@ -335,6 +335,9 @@ def predict_price(series, harvest_iso, as_of=None):
 
 
 # ───────────────────────── 檔案 ─────────────────────────
+RECENT_DAYS = 14                    # 當月檔至少帶近 14 天（月初會含上個月底，跟歷史檔重疊、內容相同）
+
+
 def month_start_iso(now):
     return now.replace(day=1).strftime("%Y-%m-%d")
 
@@ -363,20 +366,23 @@ def market_paths(fname):
 
 
 def write_market(fname, mk, now, mdata, variants, summary):
-    """NN.json（本月前母作物）／NN_v.json（本月前品種）／NN_recent.json（本月母作物＋品種＋看板摘要）。回傳路徑 dict。"""
+    """NN.json（本月前母作物）／NN_v.json（本月前品種）／NN_recent.json（本月母作物＋品種＋看板摘要）。回傳路徑 dict。
+    當月檔在月初會往前多帶到 14 天前：手機自己補最新一天時（live.js），品種只有當月檔可用，
+    沒有 7～11 天前的價就算不出「比上週」，每個月前 11 天會整片消失。"""
     p = market_paths(fname)
     cutoff = month_start_iso(now)
-    hd, rd = _split(mdata, cutoff)
+    since = min(cutoff, (now - timedelta(days=RECENT_DAYS)).strftime("%Y-%m-%d"))
+    hd, rd = _split(mdata, cutoff)[0], _split(mdata, since)[1]
     hv, rv = {}, {}
     for c, vv in variants.items():
-        a, b = _split(vv, cutoff)
+        a, b = _split(vv, cutoff)[0], _split(vv, since)[1]
         if a:
             hv[c] = a
         if b:
             rv[c] = b
     _dump(p["file"], {"market": mk, "until": cutoff, "data": hd})
     _dump(p["vfile"], {"market": mk, "until": cutoff, "variants": hv})
-    _dump(p["recent"], {"market": mk, "updated": now.strftime("%Y-%m-%d %H:%M"), "since": cutoff,
+    _dump(p["recent"], {"market": mk, "updated": now.strftime("%Y-%m-%d %H:%M"), "since": since,
                         "data": rd, "variants": rv, "sum": summary})
     return p
 
