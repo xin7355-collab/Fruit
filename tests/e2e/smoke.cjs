@@ -143,7 +143,12 @@ async function checkNewFeatures(page, name, json, base) {
   await page.goto(page.url(), { waitUntil: "networkidle" });
   if (await page.locator("#clModal.on").count()) await page.click("#closeCl");
   await page.evaluate(() => { const e = INDEX.markets.find((m) => m.name === MARKET); e.closed = [...(e.closed || []), todayISO()]; renderBoard(); });
-  check(await page.locator(".closedbar").count() === 1, `${name} 休市日顯示「今天休市」提示`);
+  // 行情停更：今天＝最新成交日＋5 天要提醒，＋1 天不提醒
+  const old = await page.evaluate(() => { const l = Object.values(INDEX.latest[MARKET]).reduce((m, c) => (c && c.date > m ? c.date : m), ""), f = todayISO, r = [];
+    for (const n of [1, 5]) { const iso = new Date(Date.parse(l + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10); todayISO = () => iso; renderBoard(); r.push((document.querySelector(".oldbar") || {}).textContent || ""); }
+    todayISO = f; renderBoard(); return r; });
+  check(old[0] === "" && old[1].includes("5 天前"), `${name} 行情停更 5 天會提醒、1 天不會（${old[1].slice(0, 30)}）`);
+  check(await page.locator(".closedbar:not(.oldbar)").count() === 1, `${name} 休市日顯示「今天休市」提示`);
   {
     // 手續費可調：設 10% 後，詳細頁「農民實得」要跟著變
     await page.evaluate(() => { localStorage.setItem("vs_fee", "10"); });

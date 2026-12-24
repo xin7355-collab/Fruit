@@ -818,11 +818,14 @@
 /* 共用演算法放在 core.js（兩支 App 同一份內容、有單元測試）：這裡直接取用，不再各寫一份 */
 const {doyOf,weekOf,median,pctile,sortedEntries,mergeSeries,toLunar}=Core;
 /* ══════ 基礎 ══════ */
-const VERSION="v1.1.6";
+const VERSION="v1.1.7";
 /* 版本更新紀錄（最新在最上面）。未來每次改版就在陣列最前面新增一筆：
    {v:版本, date:"YYYY-MM-DD", title:"一句話重點", items:[本次更新條列…]}。
    會顯示在「設定→關於 App→更新內容」。 */
 const CHANGELOG=[
+  {v:"v1.1.7", date:"2026-12-24", title:"行情太舊時會提醒", items:[
+    "【新增】好幾天沒有新行情時（例如農業部網站故障），看板最上面會寫停在哪一天，避免拿舊價當成今天的價。",
+  ]},
   {v:"v1.1.6", date:"2026-11-02", title:"詳細頁多兩個數字、月份圖加到貨量 📅", items:[
     "【新增】詳細頁多「一年百分位」：今天的價格在近一年排在哪裡（0%＝一年最低、100%＝一年最高），點開有說明。",
     "【新增】詳細頁多「到貨量比」：近兩週平均每天的到貨量，是近一年平均的幾倍（1＝跟平常一樣）。",
@@ -1424,6 +1427,13 @@ function digestHTML(){
 function closedNoteHTML(){const ent=((INDEX&&INDEX.markets)||[]).find(m=>m.name===MARKET);const cl=(ent&&ent.closed)||[];
   const t=todayISO();if(!cl.includes(t))return "";
   return `<div class="closedbar">🛑 今天（${+t.slice(5,7)}/${+t.slice(8)} 週${weekdayCh(t)}）${MARKET}休市，以下是上一個交易日的行情。</div>`;}
+/* 行情停更提醒：2026-12 農業部主機連不上 4 天，看板看起來一切正常，農友會拿舊價去談。
+   跟「這個市場最新成交日」比，3 天才提醒（西螺等市場每週休市一兩天是正常的） */
+const OLD_WARN_DAYS=3;
+function oldNoteHTML(){const l=(INDEX&&INDEX.latest&&INDEX.latest[MARKET])||{};
+  const d=Object.values(l).reduce((m,c)=>(c&&c.date>m)?c.date:m,"");if(!d)return "";
+  const n=Math.round(daysBetween(d,todayISO()));if(n<OLD_WARN_DAYS)return "";
+  return `<div class="closedbar oldbar">⚠ 行情停在 ${+d.slice(5,7)}/${+d.slice(8)}（${n} 天前），之後還沒有新資料。出貨前請先問市場。</div>`;}
 function sortBarHTML(){const k=boardSort();return `<div class="sortbar"><label>排序 <select id="bSort">${SORTS.map(([v,n])=>`<option value="${v}"${v===k?" selected":""}>${n}</option>`).join("")}</select></label></div>`;}
 function renderBoard(){
   // 顯示列表、隱藏詳細（若剛從詳細返回）
@@ -1441,6 +1451,7 @@ function renderBoard(){
   const el=document.getElementById("board");el.innerHTML="";
   el.insertAdjacentHTML("beforeend",sortBarHTML());const bsel=el.querySelector("#bSort");
   if(bsel)bsel.onchange=e=>{try{localStorage.setItem(SORT_KEY,e.target.value);}catch(_){}renderBoard();};
+  const onote=oldNoteHTML();if(onote)el.insertAdjacentHTML("beforeend",onote);
   const cnote=closedNoteHTML();if(cnote)el.insertAdjacentHTML("beforeend",cnote);
   const dg=digestHTML();
   if(dg){el.insertAdjacentHTML("beforeend",dg);const x=el.querySelector(".dg-x");
