@@ -552,6 +552,13 @@ async function checkPriceCalc(ctx, url) {
   const bad = await p.evaluate(() => { const out = []; for (const x of availableCrops()) { openDetail(x);
     const h = document.getElementById("pgTitle"); if (/NaN|undefined|null/.test(document.getElementById("mktDetail").textContent) || document.documentElement.scrollWidth > innerWidth + 1 || h.scrollWidth > h.clientWidth + 1) out.push(x); } return out; });
   check(bad.length === 0, `merchant 每一樣的價格頁都正常、標題放得下${bad.length ? "（有問題：" + bad.slice(0, 8).join("、") + "）" : ""}`);
+  // 換成較寬的字型再量一次：iPhone、CI 的字型跟本機不同，只用本機字型量會漏掉三位數價格折行（2026-12-24 CI 抓到，底 695）
+  for (const font of ["", "body *{letter-spacing:.05em}"]) {
+    if (font) await p.addStyleTag({ content: font });
+    const over = await p.evaluate(() => { const out = []; for (const x of availableCrops()) for (const v of [null, ...varList(x).slice(0, 6)]) { openDetail(x, v);
+      const g = document.getElementById("goTrend"); if (g && g.getBoundingClientRect().bottom + scrollY > 664) out.push(x + "/" + CURVAR); } return out; });
+    check(over.length === 0, `merchant ${font ? "較寬的字型：" : ""}每一樣、每個品種的價格頁都一個畫面看得完${over.length ? "（超出：" + over.slice(0, 5).join("、") + "）" : ""}`);
+  }
   noErr(errs, "價格頁"); await p.close();
 }
 

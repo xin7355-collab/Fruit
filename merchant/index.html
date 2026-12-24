@@ -104,8 +104,9 @@
   .v-n{font-size:min(1.3rem,5.6vw);font-weight:900;line-height:1.15;overflow-wrap:anywhere;} .v-n.x1{font-size:min(1.12rem,4.8vw);} .v-n.x2{font-size:min(1rem,4.4vw);}
   .v-p{font-size:min(1.2rem,5vw);font-weight:700;} .vars .v-more{justify-content:center;font-size:min(1.15rem,5vw);font-weight:700;background:none;border:2px solid var(--muted);}
   .tagcard{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:12px 16px;border-radius:16px;background:var(--tag);}
+  .g-t, .g-d{white-space:nowrap;}
   .g-t{display:block;font-size:min(1.25rem,5.4vw);font-weight:900;} .g-d{display:block;font-size:min(1.12rem,4.8vw);}
-  .g-p{font-size:min(1.2rem,5vw);font-weight:700;white-space:nowrap;} .g-p .mono{font-size:min(3.4rem,14.5vw);font-weight:900;line-height:1;}
+  .g-p{font-size:min(1.2rem,5vw);font-weight:700;white-space:nowrap;} .g-p .mono{font-size:min(3.4rem,14.5vw);font-weight:900;line-height:1;} .g-p .mono.x1{font-size:min(2.6rem,11vw);}
   .calc{margin-top:8px;padding:2px 16px;border-radius:16px;background:var(--panel);}
   .c-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:2px solid var(--hair);} .c-row:last-child{border-bottom:0;}
   .c-t{display:block;font-size:min(1.25rem,5.3vw);font-weight:900;line-height:1.3;} .c-d{display:block;font-size:min(1.05rem,4.4vw);color:var(--muted);line-height:1.3;}
@@ -541,11 +542,15 @@
 /* 共用演算法放在 core.js（兩支 App 同一份內容、有單元測試）：這裡直接取用，不再各寫一份 */
 const {doyOf,weekOf,median,pctile,sortedEntries,mergeSeries,toLunar}=Core;
 /* ══════ 基礎 ══════ */
-const VERSION="v1.8.3";
+const VERSION="v1.8.4";
 /* 版本更新紀錄（最新在最上面）。未來每次改版就在陣列最前面新增一筆：
    {v:版本, date:"YYYY-MM-DD", title:"一句話重點", items:[本次更新條列…]}。
    會顯示在「設定→關於 App→更新內容」，改版後第一次開啟也會自動彈一次本版。 */
 const CHANGELOG=[
+  {v:"v1.8.4", date:"2026-12-24", title:"價格頁：三位數的價格不再擠到折行", items:[
+    "【修正】價格超過 100 元時，「市場批發價」那張黃卡會折成三行、下面的按鈕被擠出畫面；現在一個畫面看得完。",
+    "上一版的大改版（我的貨、價格自動算、淺色大字）請看下面的 v1.8.3。",
+  ]},
   {v:"v1.8.3", date:"2026-12-24", title:"大改版：我的貨、價格自動算、淺色大字", items:[
     "【改版】打開就是「我的貨」：只列你在賣的，一列一樣，名稱用平常講的（芭樂、柳丁、高麗菜）。你原本勾選的品項都還在。",
     "【改版】「全部」變成大圖格：點一下加入、再點一下拿掉，常賣的排前面，也可以打字找。",
@@ -1073,7 +1078,7 @@ function renderPrice(disp,variety){
   const no=r.farm<=0;   // 便宜的菜扣完運費紙箱可能倒貼：照實說，不顯示負數
   const lag=Math.round(daysBetween(pv.date,todayISO()));
   box.innerHTML=vb+`<div class="tagcard"><span><span class="g-t">${MARKET}市場批發價</span><span class="g-d">${lag>=OLD_WARN_DAYS?`${pv.date.slice(5).split("-").map(Number).join("/")}（${lag}天前）`:dayCh(pv.date)}</span></span>`+
-      `<span class="g-p"><span class="mono" id="wPrice">${n1(pv.avg)}</span> 元</span></div>
+      `<span class="g-p"><span class="mono${n1(pv.avg).length>4?" x1":""}" id="wPrice">${n1(pv.avg)}</span> 元</span></div>
     <div class="calc" id="calc">`+
       line(`${who}送市場，實拿`,`扣 ${num(cfg.fee)}%、運費紙箱 ${num(pxU(cost))} 元`,no?"不夠運費":n1(r.farm)+" 元")+
       line("你去市場買，成本",`加手續費 ${num(cfg.fee)}%`,n1(r.buy)+" 元")+
