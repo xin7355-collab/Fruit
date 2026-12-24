@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: read   # 最後一步要查「今天是不是已經亮過紅燈」
 
 concurrency:
   group: update-prices
@@ -42,16 +43,20 @@ jobs:
       - name: 安裝相依
         run: pip install -r scripts/requirements.txt
 
+      # 失敗先記下來、不中斷：其他來源與提交照做，最後一步再決定要不要亮紅燈
       - name: 抓取全台批發行情（農業部公開資料，免金鑰；近 2 年）
+        id: prices
         env:
           BACKFILL: ${{ inputs.backfill_minutes || '20' }}
           FULL: ${{ inputs.full && '--full' || '' }}
-        run: python3 scripts/fetch_prices.py --days 730 --backfill-minutes "$BACKFILL" $FULL || echo "行情抓取失敗，保留既有資料，前端仍可讀舊值/退回示範"
+        run: python3 scripts/fetch_prices.py --days 730 --backfill-minutes "$BACKFILL" $FULL || echo "failed=1" >> "$GITHUB_OUTPUT"
 
       - name: 抓取各縣市每公頃單產（農業部生產概況，免金鑰；年更新）
+        if: steps.prices.outputs.failed != '1'   # 同一台主機，連不上就不用再等
         run: python3 scripts/fetch_yield.py || echo "單產抓取失敗，保留既有 yield_index.json，前端退回內建估算值"
 
       - name: 抓取產地價格（農會查報的全台當日平均價，免金鑰；失敗保留舊檔）
+        if: steps.prices.outputs.failed != '1'   # 同一台主機，連不上就不用再等
         run: python3 scripts/fetch_origin.py || echo "產地價格這次沒抓到，保留舊檔（下次再試）"
 
       - name: 提交更新的行情 JSON（供前端 index.html 讀取）
@@ -97,3 +102,12 @@ jobs:
           NOTIFY_PRICE_MARKET: ${{ vars.NOTIFY_PRICE_MARKET }}
           NOTIFY_PRICE_CROPS: ${{ vars.NOTIFY_PRICE_CROPS }}
         run: python3 scripts/notify.py --prices --state notify_price_state.json
+
+      # 以前失敗只印一行字、工作流照樣綠燈，2026-12-20 起行情停了 4 天沒人知道。
+      # 停更 3 天以上才亮紅燈（一天最多一次），其他時候只留黃色警告：下一小時常常就自己好了。
+      - name: 行情停更太久就亮紅燈
+        if: always() && steps.prices.outputs.failed == '1'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/price_alarm.py prices_index.json

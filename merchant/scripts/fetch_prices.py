@@ -328,6 +328,20 @@ def assign_file(mk, file_map, used):
     return f"prices/{n:02d}.json"
 
 
+def check_api(now, getter=None, sleep=time.sleep):
+    """先用一個市場的近 7 天試一次（照常重試）。連不上就立刻結束：
+    以前主機整個掛掉時，仍會逐日探索、逐市場重試，空轉 2 小時 20 分才放棄，還會擋住下一輪排程。
+    回空陣列＝主機活著（可能連續休市），不算失敗。"""
+    try:
+        get_json(API, params={"StartDate": roc(now - timedelta(days=6)), "EndDate": roc(now), "Market": "台中"},
+                 headers=UA, timeout=60, getter=getter, sleep=sleep, label="連線測試")
+        return True
+    except Exception as e:   # 任何錯誤都代表這輪抓不到；訊息已由 http_retry 遮蔽
+        print(f"::error::[fetch_prices] 農業部行情主機連不上（{e}）→ 這輪不抓，保留上次資料，下次排程再試。",
+              file=sys.stderr)
+        return False
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=730)   # 近 2 年，讓走勢更穩
@@ -352,6 +366,8 @@ def main():
     full_all = args.full or old_index.get("fmt") != FMT or str(old_index.get("last_full", ""))[:7] != now.strftime("%Y-%m")
     keep_from = start.strftime("%Y-%m-%d")
     print(f"[fetch_prices] 模式：{'整段重抓 ' + keep_from + ' 起' if full_all else f'增量（近 {INCR_DAYS} 天）'}")
+    if not check_api(now):
+        sys.exit(1)
     failed_markets, consecutive_fail = [], 0
 
     os.makedirs("prices", exist_ok=True)

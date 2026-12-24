@@ -20,6 +20,7 @@ import requests
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
 DELAYS = (2, 4, 8, 16)
+CONNECT_TIMEOUT = 15   # 連線（握手）另外設短：2026-12 農業部主機連不上時，每次都等滿 60～120 秒，一輪白等 2 小時 20 分
 MAX_RETRY_AFTER = 60
 
 _SECRET_QS = re.compile(r"((?:Authorization|api[_-]?key|key|token|access_token)=)[^&\s'\"]+", re.I)
@@ -48,6 +49,7 @@ def _request(url, parse, *, params=None, headers=None, timeout=60, delays=DELAYS
     get = getter or requests.get
     name = label or redact(url)
     last = None
+    timeout = (min(CONNECT_TIMEOUT, timeout), timeout)   # (連線, 等資料)：回應慢仍照原本的秒數等
     for attempt in range(len(delays) + 1):
         wait = None
         try:

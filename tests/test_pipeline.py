@@ -159,6 +159,7 @@ def run_main(fp, tmp_path, monkeypatch, markets, behavior):
     """behavior[市場] = "ok" | "fail" | "empty"；回傳 (exit_code, index or None, fetch 次數)。"""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(fp, "MARKETS", list(markets))
+    monkeypatch.setattr(fp, "check_api", lambda now: True)   # 測試不連網
     calls = []
     now = datetime.now(fp.TZ)
 
@@ -483,6 +484,7 @@ def test_incremental_fetch_merges_window(fp, pc, tmp_path, monkeypatch):
                "categories": {"甘藍": "蔬菜"}, "latest": {}, "latest_var": {}},
               open("prices_index.json", "w"), ensure_ascii=False)
     monkeypatch.setattr(fp, "MARKETS", ["台北一"])
+    monkeypatch.setattr(fp, "check_api", lambda now: True)   # 測試不連網
     seen = []
 
     def fake_fetch(market, start, end, getter=None, sleep=None):
@@ -531,6 +533,7 @@ def seed_fmt2(fp, pc, tmp_path, data, last_full):
 def run_once(fp, monkeypatch, now_iso, backfill_min="0", fetch=None):
     FixedNow(fp, now_iso).install(monkeypatch, fp)
     monkeypatch.setattr(fp, "MARKETS", ["台北一"])
+    monkeypatch.setattr(fp, "check_api", lambda now: True)   # 測試不連網
     seen = []
 
     def fake(market, start, end, getter=None, sleep=None):
