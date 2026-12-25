@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-25T05:27:08.731437+08:00",
+  "generated": "2026-12-25T09:42:54.298372+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1343,
+      "__list_len__": 1338,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-25T05:20:00+08:00"
+          "DateTime": "str=2026-12-25T08:00:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-25T05:20:00+08:00"
+      "DateTime": "2026-12-25T08:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-25T05:00:00+08:00"
+      "DateTime": "2026-12-25T09:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,11 +262,11 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "26.0",
-      "WindSpeed": "5.2",
-      "AirTemperature": "20.3",
-      "RelativeHumidity": "98",
-      "AirPressure": "1016.6",
+      "WindDirection": "33.0",
+      "WindSpeed": "4.6",
+      "AirTemperature": "21.6",
+      "RelativeHumidity": "95",
+      "AirPressure": "1018.3",
       "GustInfo": {
         "PeakGustSpeed": "-99",
         "Occurred_at": {
@@ -277,9 +277,9 @@
       "DailyExtreme": {
         "DailyHigh": {
           "TemperatureInfo": {
-            "AirTemperature": "21.3",
+            "AirTemperature": "21.6",
             "Occurred_at": {
-              "DateTime": "2026-12-25T00:50:00+08:00"
+              "DateTime": "2026-12-25T08:50:00+08:00"
             }
           }
         },
