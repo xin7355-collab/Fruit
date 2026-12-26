@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-26T16:37:47.913951+08:00",
+  "generated": "2026-12-26T23:16:41.777640+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1338,
+      "__list_len__": 1335,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-26T16:30:00+08:00"
+          "DateTime": "str=2026-12-26T23:10:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -142,31 +142,31 @@
         },
         "RainfallElement": {
           "Now": {
-            "Precipitation": "str=6.0"
+            "Precipitation": "str=6.5"
           },
           "Past10Min": {
             "Precipitation": "str=0.0"
           },
           "Past1hr": {
-            "Precipitation": "str=0.0"
+            "Precipitation": "str=0.5"
           },
           "Past3hr": {
-            "Precipitation": "str=0.0"
+            "Precipitation": "str=0.5"
           },
           "Past6Hr": {
             "Precipitation": "str=0.5"
           },
           "Past12hr": {
-            "Precipitation": "str=6.0"
+            "Precipitation": "str=1.0"
           },
           "Past24hr": {
-            "Precipitation": "str=6.0"
+            "Precipitation": "str=6.5"
           },
           "Past2days": {
-            "Precipitation": "str=6.0"
+            "Precipitation": "str=6.5"
           },
           "Past3days": {
-            "Precipitation": "str=6.5"
+            "Precipitation": "str=7.0"
           }
         }
       }
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-26T16:30:00+08:00"
+      "DateTime": "2026-12-26T23:10:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -214,7 +214,7 @@
         "Precipitation": "0.0"
       },
       "Past6Hr": {
-        "Precipitation": "0.5"
+        "Precipitation": "0.0"
       },
       "Past12hr": {
         "Precipitation": "0.5"
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-26T16:00:00+08:00"
+      "DateTime": "2026-12-26T23:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,16 +262,16 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "40.0",
-      "WindSpeed": "11.4",
-      "AirTemperature": "13.5",
-      "RelativeHumidity": "69",
-      "AirPressure": "1021.7",
+      "WindDirection": "41.0",
+      "WindSpeed": "10.6",
+      "AirTemperature": "12.4",
+      "RelativeHumidity": "66",
+      "AirPressure": "1024.0",
       "GustInfo": {
-        "PeakGustSpeed": "18.4",
+        "PeakGustSpeed": "17.3",
         "Occurred_at": {
-          "WindDirection": "32.0",
-          "DateTime": "2026-12-26T15:32:00+08:00"
+          "WindDirection": "38.0",
+          "DateTime": "2026-12-26T22:14:00+08:00"
         }
       },
       "DailyExtreme": {
@@ -307,11 +307,11 @@
             "time": {
               "__list_len__": 3,
               "__item__": {
-                "startTime": "str=2026-12-26 12:00:00",
-                "endTime": "str=2026-12-26 18:00:00",
+                "startTime": "str=2026-12-27 00:00:00",
+                "endTime": "str=2026-12-27 06:00:00",
                 "parameter": {
-                  "parameterName": "str=陰短暫雨",
-                  "parameterValue": "str=11"
+                  "parameterName": "str=陰天",
+                  "parameterValue": "str=7"
                 }
               }
             }
@@ -403,18 +403,6 @@
   ],
   "hourly_taichung_sample": [
     {
-      "t": "2026-12-26T18:00:00+08:00",
-      "pop": 20,
-      "temp": 12,
-      "wx": "陰"
-    },
-    {
-      "t": "2026-12-26T21:00:00+08:00",
-      "pop": 20,
-      "temp": 11,
-      "wx": "陰"
-    },
-    {
       "t": "2026-12-27T00:00:00+08:00",
       "pop": 20,
       "temp": 11,
@@ -425,6 +413,18 @@
       "pop": 20,
       "temp": 11,
       "wx": "陰"
+    },
+    {
+      "t": "2026-12-27T06:00:00+08:00",
+      "pop": 10,
+      "temp": 10,
+      "wx": "陰"
+    },
+    {
+      "t": "2026-12-27T09:00:00+08:00",
+      "pop": 10,
+      "temp": 12,
+      "wx": "多雲"
     }
   ]
 }
