@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2026-12-26T09:43:31.463234+08:00",
+  "generated": "2026-12-26T16:31:11.239317+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1341,
+      "__list_len__": 1339,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2026-12-26T09:30:00+08:00"
+          "DateTime": "str=2026-12-26T16:20:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -142,31 +142,31 @@
         },
         "RainfallElement": {
           "Now": {
-            "Precipitation": "str=5.0"
+            "Precipitation": "str=6.0"
           },
           "Past10Min": {
             "Precipitation": "str=0.0"
           },
           "Past1hr": {
-            "Precipitation": "str=2.5"
+            "Precipitation": "str=0.0"
           },
           "Past3hr": {
-            "Precipitation": "str=4.0"
+            "Precipitation": "str=0.0"
           },
           "Past6Hr": {
-            "Precipitation": "str=5.0"
+            "Precipitation": "str=0.5"
           },
           "Past12hr": {
-            "Precipitation": "str=5.0"
+            "Precipitation": "str=6.0"
           },
           "Past24hr": {
-            "Precipitation": "str=5.0"
+            "Precipitation": "str=6.0"
           },
           "Past2days": {
-            "Precipitation": "str=5.0"
+            "Precipitation": "str=6.0"
           },
           "Past3days": {
-            "Precipitation": "str=5.5"
+            "Precipitation": "str=6.5"
           }
         }
       }
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2026-12-26T09:30:00+08:00"
+      "DateTime": "2026-12-26T16:20:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -202,7 +202,7 @@
     },
     "RainfallElement": {
       "Now": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past10Min": {
         "Precipitation": "0.0"
@@ -214,19 +214,19 @@
         "Precipitation": "0.0"
       },
       "Past6Hr": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past12hr": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past24hr": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past2days": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past3days": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       }
     }
   },
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2026-12-26T09:00:00+08:00"
+      "DateTime": "2026-12-26T16:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -262,16 +262,16 @@
       "Now": {
         "Precipitation": "0.0"
       },
-      "WindDirection": "42.0",
-      "WindSpeed": "13.6",
-      "AirTemperature": "13.2",
-      "RelativeHumidity": "74",
-      "AirPressure": "1023.7",
+      "WindDirection": "40.0",
+      "WindSpeed": "11.4",
+      "AirTemperature": "13.5",
+      "RelativeHumidity": "69",
+      "AirPressure": "1021.7",
       "GustInfo": {
-        "PeakGustSpeed": "20.2",
+        "PeakGustSpeed": "18.4",
         "Occurred_at": {
-          "WindDirection": "47.0",
-          "DateTime": "2026-12-26T08:51:00+08:00"
+          "WindDirection": "32.0",
+          "DateTime": "2026-12-26T15:32:00+08:00"
         }
       },
       "DailyExtreme": {
@@ -307,11 +307,11 @@
             "time": {
               "__list_len__": 3,
               "__item__": {
-                "startTime": "str=2026-12-26 06:00:00",
+                "startTime": "str=2026-12-26 12:00:00",
                 "endTime": "str=2026-12-26 18:00:00",
                 "parameter": {
-                  "parameterName": "str=多雲短暫雨",
-                  "parameterValue": "str=8"
+                  "parameterName": "str=陰短暫雨",
+                  "parameterValue": "str=11"
                 }
               }
             }
