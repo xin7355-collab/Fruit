@@ -1,6 +1,6 @@
 {
   "key_set": true,
-  "generated": "2027-01-01T05:22:52.232529+08:00",
+  "generated": "2027-01-01T10:09:20.552482+08:00",
   "W-C0034-001_warning": {
     "info": {
       "__list_len__": 1,
@@ -116,13 +116,13 @@
   },
   "O-A0002-001_rain": {
     "Station": {
-      "__list_len__": 1342,
+      "__list_len__": 1340,
       "__item__": {
         "StationName": "str=九份二山",
         "StationId": "str=C1I230",
         "Maintainer": "str=中央氣象署",
         "ObsTime": {
-          "DateTime": "str=2027-01-01T05:10:00+08:00"
+          "DateTime": "str=2027-01-01T10:00:00+08:00"
         },
         "GeoInfo": {
           "Coordinates": {
@@ -177,7 +177,7 @@
     "StationId": "A0K420",
     "Maintainer": "中央氣象署",
     "ObsTime": {
-      "DateTime": "2027-01-01T05:10:00+08:00"
+      "DateTime": "2027-01-01T10:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -202,7 +202,7 @@
     },
     "RainfallElement": {
       "Now": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past10Min": {
         "Precipitation": "0.0"
@@ -214,19 +214,19 @@
         "Precipitation": "0.0"
       },
       "Past6Hr": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past12hr": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past24hr": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past2days": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       },
       "Past3days": {
-        "Precipitation": "0.0"
+        "Precipitation": "0.5"
       }
     }
   },
@@ -234,7 +234,7 @@
     "StationName": "箔子寮",
     "StationId": "C0K600",
     "ObsTime": {
-      "DateTime": "2027-01-01T05:00:00+08:00"
+      "DateTime": "2027-01-01T10:00:00+08:00"
     },
     "GeoInfo": {
       "Coordinates": [
@@ -263,15 +263,15 @@
         "Precipitation": "0.0"
       },
       "WindDirection": "37.0",
-      "WindSpeed": "12.3",
-      "AirTemperature": "16.6",
-      "RelativeHumidity": "78",
-      "AirPressure": "1018.0",
+      "WindSpeed": "10.1",
+      "AirTemperature": "17.0",
+      "RelativeHumidity": "65",
+      "AirPressure": "1020.9",
       "GustInfo": {
-        "PeakGustSpeed": "21.1",
+        "PeakGustSpeed": "19.9",
         "Occurred_at": {
-          "WindDirection": "28.0",
-          "DateTime": "2027-01-01T04:08:00+08:00"
+          "WindDirection": "49.0",
+          "DateTime": "2027-01-01T09:31:00+08:00"
         }
       },
       "DailyExtreme": {
@@ -285,9 +285,9 @@
         },
         "DailyLow": {
           "TemperatureInfo": {
-            "AirTemperature": "16.6",
+            "AirTemperature": "15.4",
             "Occurred_at": {
-              "DateTime": "2027-01-01T05:00:00+08:00"
+              "DateTime": "2027-01-01T07:20:00+08:00"
             }
           }
         }
@@ -403,18 +403,6 @@
   ],
   "hourly_taichung_sample": [
     {
-      "t": "2027-01-01T06:00:00+08:00",
-      "pop": 10,
-      "temp": 15,
-      "wx": "晴"
-    },
-    {
-      "t": "2027-01-01T09:00:00+08:00",
-      "pop": 10,
-      "temp": 16,
-      "wx": "晴"
-    },
-    {
       "t": "2027-01-01T12:00:00+08:00",
       "pop": 10,
       "temp": 18,
@@ -424,6 +412,18 @@
       "t": "2027-01-01T15:00:00+08:00",
       "pop": 10,
       "temp": 18,
+      "wx": "多雲"
+    },
+    {
+      "t": "2027-01-01T18:00:00+08:00",
+      "pop": 10,
+      "temp": 16,
+      "wx": "多雲"
+    },
+    {
+      "t": "2027-01-01T21:00:00+08:00",
+      "pop": 10,
+      "temp": 14,
       "wx": "多雲"
     }
   ]
